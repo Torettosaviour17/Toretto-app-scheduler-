@@ -1,5 +1,17 @@
 # After Dark Scheduler
 
+The live application is https://toretto-post-desk.cloudlesspoppy8.chatgpt.site.
+
+The `hosted/` directory contains its current source: owner dashboard, customer React workspace, encrypted account connections, Facebook and Instagram publishing, and YouTube video uploads and scheduling. Future Facebook and YouTube schedules have a **Reschedule** control that verifies the platform response before recording a new time. All scheduling controls display Africa/Lagos time.
+
+To build the hosted application: `cd hosted`, `npm ci`, `npm run build`, then `npm run validate`. Run `node scripts/test-youtube.mjs` for OAuth, upload, idempotency, authorization, and reschedule checks. Deploy the resulting Worker through the existing Site project in `hosted/.openai/hosting.json`. Credentials and runtime data are never stored in this repository.
+
+The root-level Node/SQLite implementation below is retained as the earlier standalone version; it does not deploy the live hosted dashboard.
+
+---
+
+# After Dark Scheduler
+
 Single-owner JavaScript scheduler for Code After Dark. A mobile planner and a bearer-authenticated API share a persistent SQLite delivery queue. Schedule any future date, cancel queued deliveries, and see a separate result for each destination. The dashboard uses Nigerian local time.
 
 ## Run

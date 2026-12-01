@@ -1,0 +1,20 @@
+<div class="connect-root" data-connection-settings>
+  <section class="connect-panel">
+    <div class="connect-head">
+      <img class="connect-app-icon" src="/icon-512.png" alt="">
+      <div class="connect-title"><span class="connect-eyebrow">APP CONNECTION</span><h2>After Dark + ChatGPT</h2><p>Manage your connected assistant.</p></div>
+      <span class="connect-status" data-ui="status" role="status">Checking…</span>
+    </div>
+    <p class="connect-verified" data-ui="verified"></p>
+    <p class="connect-error" data-ui="error" role="alert" hidden></p>
+    <div class="connect-actions">
+      <button class="connect-primary" data-ui="authorize" type="button" disabled>Manage access</button>
+      <a data-ui="open" href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer" hidden>Open ChatGPT</a>
+      <button data-ui="refresh" type="button">Refresh</button>
+    </div>
+    <details class="connect-disclosure" data-ui="permissions" hidden><summary>Permissions</summary><form data-ui="form"><p>Choose what ChatGPT can do with your account.</p><div class="connect-scopes" data-ui="scope-list"></div><div class="connect-actions"><button class="connect-primary" data-ui="save" type="submit">Save permissions</button><button class="connect-danger" data-ui="disconnect" type="button" hidden>Revoke access</button></div></form></details>
+  </section>
+  <section class="connect-panel connect-platforms" data-ui="platform-panel" hidden><div class="connect-section-head"><h2>Social accounts</h2><span>Owner workspace</span></div><div data-ui="platform-list"></div></section>
+  <details class="connect-panel connect-help"><summary>Connection help</summary><p>Select After Dark in ChatGPT and ask it to check your connection. The app and plugin share the same scheduled-post queue and access permissions.</p><p data-ui="publishing-note">Customer publishing is not open yet.</p></details>
+  <dialog class="connect-dialog" data-ui="upgrade"><h2>Pro access required</h2><p>ChatGPT tools require an active After Dark Pro membership.</p><div class="connect-actions"><a href="/app#upgrade" target="_top" class="connect-primary">View plans</a><button data-ui="close-upgrade" type="button">Close</button></div></dialog>
+</div>

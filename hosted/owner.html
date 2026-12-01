@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101115">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/connection-settings.css">
+<script src="/connection-settings.js" defer></script>
+<title>After Dark</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Geist:wght@500;600;700;800&display=swap');
+:root {
+  color-scheme: dark;
+  --bg: #101115;
+  --panel: #181a20;
+  --surface: #202229;
+  --line: #30323c;
+  --muted: #a6a9b5;
+  --text: #f6f6f9;
+  --accent: #ccf584;
+  --purple: #b6a4ff;
+  --danger: #ffb3a5;
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+[hidden], .hidden { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 'DM Sans', system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; background: var(--surface); color: var(--text); border: 1px solid var(--line); padding: 9px 13px; border-radius: 10px; }
+button:disabled { opacity: .5; cursor: default; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .upload:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: 'Geist', system-ui, sans-serif; }
+h1 { font-size: clamp(30px, 4.8vw, 46px); line-height: 1.08; letter-spacing: -.055em; }
+h2 { font-size: 17px; letter-spacing: -.025em; }
+small { color: var(--muted); }
+.icon { width: 20px; height: 20px; flex: 0 0 auto; }
+.shell { min-height: 100dvh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.sidebar { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 42px; padding: 27px 18px 18px; border-right: 1px solid var(--line); background: #14151a; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 750 19px/1.08 'Geist', system-ui, sans-serif; letter-spacing: -.045em; }
+.brand img { width: 39px; height: 39px; border-radius: 11px; }
+.brand small, .side-account small { display: block; font: 500 12px/1.45 'DM Sans', system-ui, sans-serif; letter-spacing: 0; }
+.desktop-nav { display: grid; gap: 6px; }
+.desktop-nav a, .mobile-nav a { display: flex; align-items: center; color: var(--muted); }
+.desktop-nav a { gap: 11px; min-height: 46px; padding: 9px 12px; border-radius: 11px; }
+.desktop-nav a[aria-current="page"], .desktop-nav a:hover { background: #242b1f; color: var(--accent); }
+.side-account { margin-top: auto; display: flex; gap: 9px; align-items: center; padding: 11px 6px 2px; border-top: 1px solid var(--line); font-size: 12px; }
+.avatar { width: 37px; height: 37px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #ded5ff; background: #383050; font-size: 12px; font-weight: 700; }
+.workspace { min-width: 0; }
+.topbar { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px clamp(20px, 4vw, 56px); border-bottom: 1px solid var(--line); }
+.breadcrumb, .breadcrumb span { color: var(--muted); }
+.breadcrumb span { padding-inline: 5px; }
+.breadcrumb strong { color: var(--text); }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.top-actions button { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+.admin-pill, .pill, .date-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.admin-pill { color: #d8ceff; background: #2c2540; }
+.pill, .date-chip { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+.mobile-brand, .mobile-nav { display: none; }
+.main { width: min(100%, 1250px); margin: auto; padding: 36px clamp(20px, 4vw, 56px) 52px; }
+.platform-switch {position:relative;flex:none}
+.platform-switch summary {list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px;font-weight:700;white-space:nowrap}
+.platform-switch summary::after{content:'';width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 2px 4px 0}
+.brand-platform-icon{width:28px;height:28px;object-fit:contain;flex:none;vertical-align:middle;display:inline-block}
+.brand-platform-icon[data-brand="tiktok"],.brand-platform-icon[data-brand="x"]{background:#fff;border-radius:6px;padding:4px}
+.tag .brand-platform-icon{width:18px;height:18px;margin-right:4px}
+.platform-switch summary .brand-platform-icon{width:25px;height:25px}
+.platform-switch summary #selected-platform-name{overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.platform-switch summary::-webkit-details-marker{display:none}
+.platform-switch[open] summary {color:var(--accent);border-color:var(--accent)}
+.platform-menu {position:absolute;z-index:30;top:calc(100% + 8px);right:0;width:min(270px,90vw);padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px #0008}
+.platform-menu a {display:flex;align-items:center;gap:10px;padding:10px 9px;border-radius:8px;font-size:14px}
+.platform-menu a:hover,.platform-menu a[aria-current]{background:var(--surface);color:var(--accent)}
+.platform-menu .brand-platform-icon{width:27px;height:27px}
+.platform-menu small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.platform-menu small[data-state="active"]{color:var(--accent);font-weight:700}
+.platform-menu a[aria-current="page"]{outline:1px solid var(--line)}
+.brand-platform-icon.avatar,.brand-platform-icon.fb{background:transparent;border-radius:0;display:block;object-fit:contain;padding:0}
+.brand-platform-icon.avatar[data-brand="tiktok"],.brand-platform-icon.avatar[data-brand="x"],.brand-platform-icon.fb[data-brand="tiktok"],.brand-platform-icon.fb[data-brand="x"]{background:#fff;border-radius:6px;padding:5px}
+.platform-header {display:flex;align-items:center;gap:14px;padding:20px;margin-bottom:14px;flex-wrap:wrap}
+.platform-mark {width:48px;height:48px;display:grid;place-items:center;border-radius:13px;color:white;font-size:20px;font-weight:800;flex:none}
+.platform-header>div:nth-child(2){flex:1;min-width:140px}
+.platform-header p,.platform-card p,.platform-setting p {color:var(--muted);margin-top:5px;font-size:14px}
+.platform-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:14px}
+.platform-card {padding:20px}
+.platform-card .pill {margin-top:12px;white-space:normal}
+.platform-card button {margin-top:12px}
+.platform-setting {display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.platform-setting input[type=checkbox] {width:24px;height:24px;flex:none;accent-color:var(--accent)}
+body.platform-mode #notice{display:none!important}
+.platform-tools {display:flex;gap:8px;flex-wrap:wrap;margin:0 0 15px}
+.platform-tools a {padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted)}
+.platform-tools a[aria-current]{color:var(--accent);border-color:var(--accent)}
+.platform-plan-form {display:grid;gap:10px}
+.platform-plan-form textarea{min-height:120px}
+.platform-plan-form .twocol {margin-top:0}
+.platform-plan-form label span{display:block;margin-bottom:5px}
+.platform-card .primary{margin-top:12px}
+.platform-plan-form{display:block}
+.platform-form-panel .panelbody{min-width:0}
+.platform-channel{margin-bottom:14px}
+.platform-channel .connected{color:var(--muted)}
+.platform-channel .fb{font-size:15px}
+.platform-preview .previewmedia{min-height:0}
+.platform-preview .previewfoot{gap:8px;flex-wrap:wrap}
+.campaign-section{padding:16px 0;border-top:1px solid var(--line);margin-top:18px}
+.campaign-section>h3{font-size:16px;margin:0 0 5px}
+.campaign-group,.campaign-ad{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--bg)}
+.campaign-group .campaign-ad{background:var(--panel)}
+.campaign-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.campaign-subhead strong{font-size:14px}
+.campaign-subhead button{font-size:12px;padding:5px 9px}
+.campaign-ad textarea{min-height:78px}
+.campaign-group>button,.campaign-section>button{margin-top:12px}
+.meta-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}.meta-toolbar label{margin:0;min-width:0}.meta-toolbar select{width:100%;min-width:0}.meta-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.meta-summary>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.meta-summary strong{display:block;font-size:clamp(16px,3vw,23px);overflow-wrap:anywhere}.meta-summary small{color:var(--muted);font-size:13px}.meta-connection-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.meta-form-section{margin:18px 0 0;padding-top:15px;border-top:1px solid var(--line)}.meta-form-section h3{margin:0 0 10px;font-size:16px}.meta-form-section label{display:block}.meta-form-section input[type=checkbox]{width:18px;min-height:18px;vertical-align:middle;margin-right:8px}.meta-form-section .meta-check{display:flex;gap:8px;align-items:center}.meta-ad-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 0;gap:12px}.meta-ad-row strong{overflow-wrap:anywhere}.meta-account-note{font-size:13px;color:var(--muted);margin:8px 0 14px}@media(max-width:560px){.meta-toolbar{grid-template-columns:1fr 1fr;gap:8px}.meta-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.meta-summary>div{padding:10px}.meta-ad-row{align-items:flex-start}.meta-ad-row .badge{flex-shrink:0}}
+.platform-queue .queue-note{padding:0 18px}
+.wa-thread{display:grid;gap:10px;padding:8px 0}
+.wa-message{max-width:85%;padding:10px 13px;background:var(--surface);border-radius:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.wa-message.out{justify-self:end;background:#243b2d}
+.wa-message small{display:block;margin-top:5px;font-size:11px}
+.wa-inbox-row{border-bottom:1px solid var(--line);padding:12px 0}
+.wa-inbox-row summary{cursor:pointer;font-weight:700}
+.wa-inbox-row form{display:flex;gap:8px;align-items:flex-end}
+.wa-inbox-row form textarea{min-height:70px;flex:1}
+.wa-setup-form{display:grid;gap:5px}
+.wa-setup-form input{margin-bottom:8px}
+.wa-setup-code{display:block;overflow-wrap:anywhere;background:var(--bg);padding:9px;border:1px solid var(--line);border-radius:8px;font-size:13px;user-select:all}
+.platform-plans {display:grid;gap:8px}
+.platform-plan {display:flex;align-items:start;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.platform-plan>div{min-width:0;overflow-wrap:anywhere}
+.platform-plan p{color:var(--muted);font-size:14px;white-space:pre-wrap}
+.platform-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0}
+.platform-days button{min-height:58px;text-align:left;padding:5px;font-size:13px}
+.platform-days small{display:block;font-size:10px;color:var(--accent)}
+.platform-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:570px){.platform-grid{grid-template-columns:1fr}.platform-card{padding:16px}.top-actions>a.admin-pill{display:none}.platform-menu{right:0}.platform-days button{min-height:48px}}
+.screen-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 24px; }
+.screen-head p { color: var(--muted); margin-top: 7px; }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding: 28px; min-height: 176px; margin-bottom: 15px; border: 1px solid #484564; border-radius: 20px; background: radial-gradient(ellipse at 94% 4%, #47376c, transparent 66%), #232135; }
+.hero h2 { font-size: clamp(26px, 4.5vw, 41px); letter-spacing: -.06em; line-height: 1.12; margin: 7px 0; }
+.tag { color: #dfd5ff; font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.connection { color: #ddd4ec; font-size: 13px; }
+.primary { display: inline-flex; justify-content: center; align-items: center; gap: 7px; background: var(--accent); color: #18220f; border: 1px solid transparent; border-radius: 11px; padding: 9px 14px; font-weight: 750; white-space: nowrap; }
+.primary:hover { background: #ddffa3; }
+.metrics, .quick-links, .compose-grid, .admin-grid { display: grid; gap: 14px; }
+.metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px; }
+.metric, .panel { min-width: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 16px; }
+.metric { padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.metric .icon, .quick-link > .icon:first-child { color: var(--purple); }
+.metric strong { font: 650 26px/1.15 'Geist', system-ui, sans-serif; }
+.metric small { font-size: 12px; }
+.quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quick-link { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 16px; }
+.quick-link small, .settings-list small { display: block; }
+.quick-link > .icon:last-child, .settings-list .icon { width: 16px; color: var(--muted); }
+.metric:hover, .quick-link:hover { border-color: var(--purple); }
+.notice { padding: 11px 13px; margin-bottom: 16px; color: #ffe2b0; background: #34281b; border: 1px solid #584627; border-radius: 11px; font-size: 13px; }
+.compose-grid, .admin-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+.panelhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+.panelbody { padding: 17px 18px; }
+label, .label { display: block; color: var(--text); font-size: 13px; font-weight: 650; margin: 12px 0 5px; }
+.panelbody > label:first-child, form > label:first-child, form > .label:first-child { margin-top: 0; }
+input:not([type=file]), select, textarea { display: block; width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); padding: 9px 10px; font-size: 16px; }
+textarea { min-height: 113px; resize: vertical; }
+.counter { text-align: right; color: var(--muted); font-size: 12px; }
+.channel, .mediarow, .formfooter, .previewtop { display: flex; align-items: center; gap: 10px; }
+.channel { padding: 10px; background: var(--surface); border-radius: 11px; }
+.channel small, .previewtop small { display: block; }
+.fb { display: grid; place-items: center; width: 31px; height: 31px; flex: 0 0 auto; border-radius: 50%; background: #2759a0; color: white; font: 800 21px system-ui; }
+.connected { margin-left: auto; color: var(--accent); font-size: 12px; text-align: right; }
+.upload { position: relative; padding: 15px 10px; text-align: center; color: var(--text); background: #211e2c; border: 1px dashed #625580; border-radius: 11px; cursor: pointer; }
+.upload span, .up { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.upload .up { color: var(--purple); font-size: 21px; }
+.upload input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.mediarow { margin-top: 8px; }
+.twocol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.hint, .queue-note { color: var(--muted); font-size: 12px; margin-top: 9px; }
+.panelbody > .hint:first-child { margin-top: 0; }
+.formfooter { margin-top: 13px; justify-content: flex-end; }
+.status { color: var(--accent); font-size: 13px; margin-top: 7px; overflow-wrap: anywhere; }
+.status.error, .queue-message { color: var(--danger); }
+.preview { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.previewtop, .previewtext, .previewfoot { padding: 11px; }
+.previewtext { white-space: pre-wrap; overflow-wrap: anywhere; }
+.previewmedia img, .previewmedia video { display: block; max-height: 380px; width: 100%; object-fit: contain; background: #101115; }
+.placeholder { display: grid; place-items: center; min-height: 130px; background: #262139; color: #d2c8ee; text-align: center; font-size: 13px; }
+.previewfoot { display: flex; justify-content: space-around; color: var(--muted); font-size: 11px; }
+.calendar { padding: clamp(14px, 4vw, 27px); }
+.calheader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.calheader strong { font-size: 17px; }
+.calheader button { min-width: 39px; padding: 5px; font-size: 20px; }
+.days, .dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; text-align: center; }
+.days { color: var(--muted); margin-bottom: 5px; }
+.dates button { position: relative; min-height: clamp(38px, 7vw, 62px); background: var(--bg); padding: 0 0 4px; }
+.dates .today { border-color: var(--purple); }
+.dates .selected { color: var(--accent); border-color: var(--accent); }
+.dates .has::after { content: '✓'; position: absolute; right: 4px; bottom: 4px; width: 17px; height: 17px; display:grid; place-items:center; border:1px solid var(--accent); border-radius:4px; color:var(--accent); background:var(--bg); font-size:12px; font-weight:800; line-height:1; }
+.dates button.has { padding-bottom:14px; }
+.dates button:disabled { cursor:default; opacity:.55; }
+.dates button.has:disabled { opacity:.9; }
+.tabs, .queueactions { display: flex; flex-wrap: wrap; gap: 5px; }
+.tabs button { padding: 5px 8px; font-size: 12px; }
+.tabs .active { border-color: var(--accent); color: var(--accent); }
+.queue-note, .queue-message { padding-inline: 18px; }
+.queue-message { font-size: 13px; }
+.queue-message:empty { display: none; }
+.postlist { padding: 8px 18px; }
+.queue-day + .queue-day { border-top: 1px solid var(--line); }
+.queue-day summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+.queue-permalink { display: block; font-size: 12px; color: var(--accent); }
+.queue-detail { color: var(--muted); font-size: 12px; }
+.post { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); padding: 10px 0; }
+.post:last-child { border-bottom: 0; }
+.post h3 { font-size: 14px; overflow-wrap: anywhere; }
+.thumb { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--surface); }
+.queueactions { align-items: center; }
+.queueactions button, .badge { padding: 8px 10px; font-size: 14px; }
+.reschedule-form { display:flex; flex-wrap:wrap; gap:8px; width:100%; padding:12px 0; }
+.reschedule-form label { display:flex; flex-direction:column; gap:6px; font-size:14px; }
+.reschedule-form input { max-width:100%; min-height:44px; }
+.reschedule-form .status { width:100%; }
+.badge { border-radius: 7px; color: var(--accent); background: #252e20; }
+.badge.review { color: var(--danger); background: #372724; }
+.empty { padding: 20px 0; color: var(--muted); }
+.admin-side { display: grid; gap: 14px; }
+.plan-list { margin-top: 8px; }
+.plan-row { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, .8fr)); align-items: start; gap: 10px; border-bottom: 1px solid var(--line); padding: 10px 0; }
+.plan-row label { margin: 0; font-size: 12px; }
+.plan-row input { margin-top: 4px; }
+.plan-row small { display: block; }
+.free-day-form > div, .free-day-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.free-day-form > label:first-child { margin-top: 12px; }
+.free-day-list { margin: 0; padding: 0; list-style: none; }
+.free-day-list li { padding: 8px 0 0; font-size: 13px; }
+.free-day-list button { padding: 5px 8px; font-size: 12px; }
+.settings-list { display: grid; }
+.settings-list > * { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.settings-list > :first-child { padding-top: 0; }
+.settings-list > :last-child { border: 0; padding-bottom: 0; }
+@media (max-width: 950px) {
+  .shell { grid-template-columns: 176px minmax(0, 1fr); }
+  .sidebar { padding-inline: 12px; }
+}
+@media (max-width: 760px) {
+  .shell { display: block; }
+  .sidebar, .breadcrumb { display: none; }
+  .mobile-brand { display: inline-flex; }
+  .topbar { min-height: 62px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .mobile-nav { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #17181e; border-top: 1px solid var(--line); padding: 4px max(8px, env(safe-area-inset-right, 0px)) calc(4px + var(--inset-bottom)) max(8px, env(safe-area-inset-left, 0px)); }
+  .mobile-nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: 53px; border-radius: 10px; font-weight: 650; font-size: 11px; }
+  .mobile-nav a[aria-current="page"] { color: var(--accent); background: #262d23; }
+  .main { padding: 23px 16px calc(85px + var(--inset-bottom)); }
+}
+@media (max-width: 570px) {
+  .compose-grid, .admin-grid, .quick-links { grid-template-columns: 1fr; }
+  .screen-head { margin-bottom: 16px; }
+  .screen-head p { font-size: 13px; }
+  .hero { min-height: 157px; flex-direction: column; align-items: flex-start; gap: 12px; padding: 17px; }
+  .metric { padding: 10px; }
+  .metric small { font-size: 11px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .quick-link { padding: 13px; }
+  .queue .panelhead { align-items: flex-start; flex-direction: column; }
+  .post { grid-template-columns: 40px minmax(0, 1fr); }
+  .thumb { width: 40px; height: 40px; }
+  .queueactions { grid-column: 2; }
+}
+@media (max-width: 360px) {
+  .main { padding-inline: 12px; }
+  .topbar { padding-inline: 12px; }
+  .date-chip { padding-inline: 6px; font-size: 11px; }
+  .screen-head .primary { padding-inline: 8px; font-size: 13px; }
+  .plan-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-row > div { grid-column: 1 / -1; }
+}
+
+.admin-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 0 14px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 13px; }
+.admin-nav a { display: grid; place-items: center; min-height: 44px; padding: 4px 1px; text-align: center; color: var(--muted); border-radius: 8px; font-size: 13px; font-weight: 700; }
+.admin-nav a[aria-current="page"] { color: var(--accent); background: #262d23; }
+.admin-status { min-height: 0; margin: 0 0 12px; color: var(--accent); font-size: 13px; }
+.admin-status:empty { display: none; }
+.admin-status.error, .dialog-error { color: var(--danger); }
+.admin-list { display: grid; }
+.admin-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.admin-row:first-child { padding-top: 0; }
+.admin-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.admin-row strong, .admin-row small { display: block; overflow-wrap: anywhere; }
+.admin-row .member-plan { display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 6px; background: var(--surface); color: var(--accent); font-weight: 700; }
+.admin-row div { min-width: 0; }
+.admin-row button, #admin .panelhead button { min-height: 44px; padding: 6px 10px; font-size: 13px; flex: 0 0 auto; }
+.admin-subtitle { margin: 18px 0 8px; font-size: 15px; }
+.admin-panel-actions { display: flex; align-items: center; gap: 8px; }
+.admin-empty { color: var(--muted); font-size: 13px; }
+#admin-dialog { width: min(480px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 80px #0009; }
+#admin-dialog::backdrop { background: #08090bc9; }
+#admin-dialog-title { font-size: 21px; }
+#admin-dialog-close { min-width: 38px; font-size: 19px; line-height: 1; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.dialog-error { margin: 0 18px 12px; font-size: 13px; }
+.dialog-error:empty { display: none; }
+#admin-dialog-fields label:first-child { margin-top: 0; }
+#admin-dialog-fields .hint:first-child { margin-bottom: 8px; }
+@media (max-width: 570px) {
+  #admin-dialog { margin: auto auto calc(12px + var(--inset-bottom)); }
+}
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#home"><img src="/icon.svg" alt=""><span>After Dark<small>Scheduler</small></span></a>
+    <nav class="desktop-nav" aria-label="Workspace"><a href="#home" data-view-link="home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/></svg><span>Home</span></a><a href="#create" data-view-link="create"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg><span>Create</span></a><a href="#calendar" data-view-link="calendar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h.01m4 0h.01m4 0h.01"/></svg><span>Calendar</span></a><a href="#posts" data-view-link="posts"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Posts</span></a><a href="#admin" data-view-link="admin"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 22 6-5a6 6 0 0 0 2-4.5V5l-8-3-8 3v7.5A6 6 0 0 0 6 17z"/><path d="m9 12 2 2 4-4"/></svg><span>Admin</span></a></nav>
+    <a href="#connections" data-view-link="connections" style="color:var(--muted);font-size:14px;padding:12px">Connections</a>
+    <div class="side-account"><span class="avatar">TS</span><span><strong>Toretto Saviour</strong><small>Owner account</small></span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <a class="brand mobile-brand" href="#home"><img src="/icon.svg" alt=""><span>After Dark<small>Scheduler</small></span></a>
+      <span class="breadcrumb">Workspace <span>/</span> <strong id="current-view">Overview</strong></span>
+      <div class="top-actions"><button id="install" class="hidden" type="button">Install app</button><a class="admin-pill" href="#connections">Connections</a><a class="admin-pill" href="#admin">Admin</a><details class="platform-switch" id="platform-menu"><summary aria-label="Switch platform, currently Facebook" title="Facebook"><img class="brand-platform-icon" data-brand="facebook" src="/brand/facebook.svg" alt=""><span id="selected-platform-name">Facebook</span></summary><nav class="platform-menu" aria-label="Switch platform" id="platform-options"><a href="#home" data-platform="facebook"><img class="brand-platform-icon" data-brand="facebook" src="/brand/facebook.svg" alt=""><span>Facebook</span><small data-platform-status>Checking</small></a><a href="#platform-whatsapp/home" data-platform="whatsapp"><img class="brand-platform-icon" data-brand="whatsapp" src="/brand/whatsapp.svg" alt=""><span>WhatsApp</span><small data-platform-status>Setup</small></a><a href="#platform-instagram/home" data-platform="instagram"><img class="brand-platform-icon" data-brand="instagram" src="/brand/instagram.svg" alt=""><span>Instagram</span><small data-platform-status>Checking</small></a><a href="#platform-tiktok/home" data-platform="tiktok"><img class="brand-platform-icon" data-brand="tiktok" src="/brand/tiktok.svg" alt=""><span>TikTok</span><small data-platform-status>Coming soon</small></a><a href="#platform-youtube/home" data-platform="youtube"><img class="brand-platform-icon" data-brand="youtube" src="/brand/youtube.svg" alt=""><span>YouTube</span><small data-platform-status>Coming soon</small></a><a href="#platform-x/home" data-platform="x"><img class="brand-platform-icon" data-brand="x" src="/brand/x.svg" alt=""><span>X / Twitter</span><small data-platform-status>Coming soon</small></a><a href="#platform-meta-ads/home" data-platform="meta-ads"><img class="brand-platform-icon" data-brand="meta-ads" src="/brand/meta-ads.svg" alt=""><span>Meta Ads</span><small data-platform-status>Coming soon</small></a><a href="#platform-google-ads/home" data-platform="google-ads"><img class="brand-platform-icon" data-brand="google-ads" src="/brand/google-ads.svg" alt=""><span>Google Ads</span><small data-platform-status>Coming soon</small></a></nav></details></div>
+    </header>
+    <main class="main" id="main">
+      <div class="notice hidden" id="notice" role="status"></div>
+      <section class="screen" id="platform" data-screen aria-labelledby="platform-title" hidden>
+        <div class="screen-head"><div><h1 id="platform-title">Overview</h1><p id="platform-description"></p></div><span id="platform-status" class="date-chip">Not connected</span></div>
+        <nav id="platform-tools" class="platform-tools" aria-label="Platform tools"></nav>
+        <div id="platform-content"></div>
+      </section>
+      <section class="screen" id="home" data-screen aria-labelledby="home-title">
+        <div class="screen-head"><div><h1 id="home-title">Overview</h1><p>Your Code After Dark workspace.</p></div><span id="today" class="date-chip"></span></div>
+        <div class="hero">
+          <div><span class="tag"><img class="brand-platform-icon" data-brand="facebook" src="/brand/facebook.svg" alt=""> FACEBOOK PAGE</span><h2>Code After Dark</h2><p class="connection" id="connectionpill">Checking Facebook connection…</p></div>
+          <a href="#create" class="primary hero-action"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg> Create post</a>
+        </div>
+        <div class="metrics">
+          <a class="metric" id="scheduled-link" href="#posts"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><strong id="scheduledcount">—</strong><small>Scheduled</small></a>
+          <a class="metric" id="attention-link" href="#posts"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v6m0 3h.01"/></svg><strong id="attentioncount">—</strong><small>Needs attention</small></a>
+          <a class="metric" href="#posts"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg><strong id="publishedcount">—</strong><small>Published · 3 days</small></a>
+          <a class="metric" href="/facebook"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13 4-4m-6 7-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m4 2 2-2a3.5 3.5 0 0 0-5-5L9 6" transform="translate(2 1)"/></svg><strong id="pagecount">—</strong><small>Connected Pages</small></a>
+        </div>
+        <div class="quick-links">
+          <a class="panel quick-link" href="#calendar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h.01m4 0h.01m4 0h.01"/></svg><span><strong>Publishing calendar</strong><small>Pick a date for your next post</small></span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          <a class="panel quick-link" href="#posts"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span><strong>Post queue</strong><small>Review scheduled posts and delivery status</small></span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+        </div>
+      </section>
+      <section class="screen" id="create" data-screen aria-labelledby="create-title" hidden>
+        <div class="screen-head"><div><h1 id="create-title">Create post</h1><p>Compose and schedule for Facebook.</p></div></div>
+        <div class="compose-grid"><section class="panel" id="composer"><div class="panelhead"><h2>Post details</h2><span class="pill">Facebook</span></div><div class="panelbody"><form id="form"><span class="label">Publish to</span><a href="/facebook" class="channel"><img class="brand-platform-icon fb" data-brand="facebook" src="/brand/facebook.svg" alt=""><span><strong id="pagename">Code After Dark</strong><small>Facebook Page</small></span><span class="connected" id="connected">Checking…</span></a><label for="caption">Your caption</label><textarea id="caption" placeholder="Write your Facebook caption…" maxlength="63000"></textarea><div class="counter"><span id="count">0</span> characters</div><span class="label">Photo or video</span><label class="upload" id="dropzone"><div class="up">↥</div><strong id="uploadlabel">Drop your media here, or browse</strong><span>JPG, PNG, WebP up to 10 MB · MP4 up to 40 MB</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" aria-label="Upload a photo or video"></label><div class="mediarow"><input id="media" type="url" placeholder="Or paste a public HTTPS media link" aria-label="Public media URL"><button id="remove" type="button" title="Remove media">×</button></div><div class="twocol"><div><label for="date">Publication date</label><input id="date" type="date" required></div><div><label for="time">Time · Nigeria (WAT)</label><input id="time" type="time" required></div></div><p class="hint">Schedule 11 minutes to 28 days ahead. Facebook handles delivery, even while this app is closed.</p><div class="formfooter"><div><button type="button" class="draftbtn" id="draft">Save draft</button> <button class="primary" id="submit" disabled>Schedule post ↗</button></div></div><div class="status" role="status" id="message"></div></form></div></section><section class="panel"><div class="panelhead"><h2>Post preview</h2><span style="color:var(--muted);font-size:11px">Facebook feed</span></div><div class="panelbody"><div class="preview"><div class="previewtop"><img class="brand-platform-icon avatar" data-brand="facebook" src="/brand/facebook.svg" alt=""><span><strong>Code After Dark</strong><small>Scheduled post · 🌐</small></span></div><div class="previewtext" id="previewtext">Your next post takes shape here.</div><div class="previewmedia" id="previewmedia"><div class="placeholder"><b>✧</b>Your photo or video preview</div></div><div class="previewfoot"><span>♡ Like</span><span>▢ Comment</span><span>↗ Share</span></div></div><p class="hint">Preview is approximate. Facebook may format media differently.</p></div></section></div>
+      </section>
+      <section class="screen" id="calendar" data-screen aria-labelledby="calendar-title" hidden>
+        <div class="screen-head"><div><h1 id="calendar-title">Calendar</h1><p>Tap a date to start a post.</p></div><span class="date-chip">Lagos time</span></div>
+        <section class="panel" id="calendarpanel"><div class="calendar"><div class="calheader"><strong id="month"></strong><div><button id="prev" aria-label="Previous month">‹</button> <button id="next" aria-label="Next month">›</button></div></div><div class="days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="dates" id="dates"></div><p class="hint">✓ Scheduled day</p></div></section>
+      </section>
+      <section class="screen" id="posts" data-screen aria-labelledby="posts-title" hidden>
+        <div class="screen-head"><div><h1 id="posts-title">Posts</h1><p>Track scheduled and recently published posts.</p></div><a href="#create" class="primary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg> New post</a></div>
+        <section class="panel queue" id="queue"><div class="panelhead"><h2>Post queue</h2><div class="tabs"><button class="active" data-filter="all">All posts</button><button data-filter="scheduled">Scheduled</button><button data-filter="published">Published</button><button data-filter="review">Needs attention</button><button data-filter="draft">Drafts</button></div></div><p class="queue-note">Completed post details clear after 3 days.</p><div class="queue-message" id="queue-message" role="alert"></div><div class="postlist" id="list"><div class="empty">Loading your content…</div></div></section>
+      </section>
+      <section class="screen" id="connections" data-screen aria-labelledby="connections-title" hidden><div class="screen-head"><div><h1 id="connections-title">Connections</h1></div></div><!-- CONNECTION_PANEL --></section>
+      <section class="screen" id="admin" data-screen aria-labelledby="admin-title" hidden>
+        <div class="screen-head"><h1 id="admin-title">Admin</h1></div>
+        <nav class="admin-nav" aria-label="Admin sections">
+          <a href="#admin" data-view-link="admin">Settings</a>
+          <a href="#admin-users" data-view-link="admin-users">Users</a>
+          <a href="#admin-feedback" data-view-link="admin-feedback">Feedback</a>
+          <a href="#admin-waitlist" data-view-link="admin-waitlist">Waitlist</a>
+        </nav>
+        <p id="admin-status" class="admin-status" role="status">Loading…</p>
+        <section id="admin-settings-panel" data-admin-panel aria-label="Settings">
+          <div class="admin-grid">
+            <section class="panel" aria-labelledby="pricing-title">
+              <div class="panelhead"><h2 id="pricing-title">Plans and pricing</h2></div>
+              <div class="panelbody"><div class="admin-list" id="admin-plans"></div></div>
+            </section>
+            <div class="admin-side">
+              <section class="panel" aria-labelledby="promo-title">
+                <div class="panelhead"><h2 id="promo-title">Promotion</h2><button type="button" data-edit="promotion" disabled>Edit</button></div>
+                <div class="panelbody" id="admin-promotion"></div>
+              </section>
+              <section class="panel" aria-labelledby="free-days-title">
+                <div class="panelhead"><h2 id="free-days-title">Free access days</h2><button type="button" data-edit="free-day" disabled>Add date</button></div>
+                <div class="panelbody admin-list" id="admin-free-days"></div>
+              </section>
+              <section class="panel" aria-labelledby="settings-title">
+                <div class="panelhead"><h2 id="settings-title">Connections</h2></div>
+                <div class="panelbody settings-list"><a href="/facebook"><img class="brand-platform-icon" data-brand="facebook" src="/brand/facebook.svg" alt=""><strong>Facebook</strong><span aria-hidden="true">↗</span></a></div>
+              </section>
+            </div>
+          </div>
+        </section>
+        <section class="panel" id="admin-users-panel" data-admin-panel aria-labelledby="admin-users-title" hidden>
+          <div class="panelhead"><h2 id="admin-users-title">All users</h2><button class="primary" type="button" data-edit="grant" disabled>Grant access</button></div>
+          <div class="panelbody">
+            <div class="admin-list" id="admin-users-list"></div>
+            <h3 class="admin-subtitle">Complimentary access</h3>
+            <div class="admin-list" id="admin-grants"></div>
+          </div>
+        </section>
+        <section class="panel" id="admin-feedback-panel" data-admin-panel aria-labelledby="admin-feedback-title" hidden>
+          <div class="panelhead"><h2 id="admin-feedback-title">Feedback inbox</h2><span class="pill" id="feedback-count">0 unread</span></div>
+          <div class="panelbody admin-list" id="admin-feedback-list"></div>
+        </section>
+        <section class="panel" id="admin-waitlist-panel" data-admin-panel aria-labelledby="admin-waitlist-title" hidden>
+          <div class="panelhead"><h2 id="admin-waitlist-title">Waitlist</h2><div class="admin-panel-actions"><span class="pill" id="waitlist-count" hidden></span><button id="refresh-waitlist" type="button" aria-label="Refresh waitlist">Refresh</button></div></div>
+          <div class="panelbody">
+            <div class="admin-list" id="admin-waitlist-list"></div>
+          </div>
+        </section>
+      </section>
+      <dialog id="admin-dialog" aria-labelledby="admin-dialog-title">
+        <form id="admin-form">
+          <div class="panelhead"><h2 id="admin-dialog-title"></h2><button type="button" id="admin-dialog-close" aria-label="Close dialog">×</button></div>
+          <div class="panelbody" id="admin-dialog-fields"></div>
+          <p class="dialog-error" id="admin-dialog-error" role="alert"></p>
+          <div class="dialog-actions"><button type="button" id="admin-dialog-cancel">Cancel</button><button type="submit" id="admin-save" class="primary">Save</button></div>
+        </form>
+      </dialog>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile workspace"><a href="#home" data-view-link="home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/></svg><span>Home</span></a><a href="#create" data-view-link="create"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg><span>Create</span></a><a href="#calendar" data-view-link="calendar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h.01m4 0h.01m4 0h.01"/></svg><span>Calendar</span></a><a href="#posts" data-view-link="posts"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Posts</span></a><a href="#admin" data-view-link="admin"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 22 6-5a6 6 0 0 0 2-4.5V5l-8-3-8 3v7.5A6 6 0 0 0 6 17z"/><path d="m9 12 2 2 4-4"/></svg><span>Admin</span></a></nav>
+</div>
+<script>
+const el=id=>document.getElementById(id);let posts=[],filter='all',mediaKind='image',uploading=false,installPrompt=null;const local=d=>new Date(d.getTime()+3600000).toISOString().slice(0,16);const today=local(new Date()).slice(0,10);let month=new Date(today+'T12:00:00Z');
+let ownerDrafts=[],fbDraftId=null,draftsLoading=false;
+async function loadOwnerDrafts(){if(draftsLoading)return;draftsLoading=true;try{ownerDrafts=(await api('/api/drafts')).drafts||[];if(fbDraftId&&!ownerDrafts.some(d=>d.id===fbDraftId))fbDraftId=null;if(location.hash==='#posts')render();else if(/^#platform-instagram\/(home|posts)$/.test(location.hash))showScreen()}catch{}finally{draftsLoading=false}}
+async function writeOwnerDraft(args){return api('/api/drafts',{method:'POST',body:JSON.stringify({action:'save',...args})})}
+async function removeOwnerDraft(id){return api('/api/drafts',{method:'POST',body:JSON.stringify({action:'delete',id})})}
+const format=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Africa/Lagos',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});el('today').textContent=new Date().toLocaleDateString('en-GB',{timeZone:'Africa/Lagos',day:'numeric',month:'short',year:'numeric'});
+function initialTime(){const v=local(new Date(Date.now()+16*60000));el('date').value=v.slice(0,10);el('time').value=v.slice(11);el('date').min=local(new Date()).slice(0,10);el('date').max=local(new Date(Date.now()+28*86400000)).slice(0,10)}initialTime();
+function message(text,error=false){el('message').textContent=text;el('message').classList.toggle('error',error)}
+async function api(path,options={}){const r=await fetch(path,{...options,headers:options.headers||{'Content-Type':'application/json'}});let data;try{data=await r.json()}catch{throw Error('Could not reach the planner. Please refresh and try again.')}if(!r.ok)throw Object.assign(new Error(data.error||'Request failed'),{status:r.status});return data}
+function preview(){el('previewtext').textContent=el('caption').value||'Your next post takes shape here.';el('count').textContent=el('caption').value.length;const box=el('previewmedia'),url=el('media').value.trim();box.replaceChildren();if(url&&/^https:\/\//.test(url)){const n=document.createElement(mediaKind==='video'?'video':'img');n.src=url;n.alt='Post media preview';if(mediaKind==='video')n.controls=true;n.onerror=()=>{box.textContent='This media cannot be previewed. Check its public link.'};box.append(n)}else{const p=document.createElement('div');p.className='placeholder';p.textContent='✧ Your photo or video preview';box.append(p)}}
+el('caption').oninput=preview;el('media').oninput=()=>{mediaKind=/\.mp4(\?|$)/i.test(el('media').value)?'video':'image';preview()};
+async function upload(file){if(!file)return;if(uploading)return;uploading=true;el('submit').disabled=true;el('uploadlabel').textContent='Uploading '+file.name+'…';message('Uploading your media…');try{const data=await api('/api/media',{method:'POST',headers:{'Content-Type':file.type},body:file});el('media').value=data.url;mediaKind=data.mediaKind;el('uploadlabel').textContent=file.name+' · Uploaded';preview();message('Media uploaded. Choose your time and schedule.')}catch(e){message(e.message,true);el('uploadlabel').textContent='Try another file, or browse'}finally{uploading=false;el('submit').disabled=false}}
+el('file').onchange=()=>upload(el('file').files[0]);el('dropzone').ondragover=e=>e.preventDefault();el('dropzone').ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files[0])};el('remove').onclick=()=>{el('media').value='';el('file').value='';mediaKind='image';el('uploadlabel').textContent='Drop your media here, or browse';preview()};
+let calendarDays={};
+function mergeCalendarDays(incoming={}){for(const [channel,days] of Object.entries(incoming))calendarDays[channel]=[...new Set([...(calendarDays[channel]||[]),...days])].sort()}
+function currentLagosDay(){return local(new Date()).slice(0,10)}
+function dayGroupLabel(day){if(day==='Drafts')return day;const now=Date.now(),relative=day===currentLagosDay()?'Today':day===local(new Date(now-86400000)).slice(0,10)?'Yesterday':day===local(new Date(now+86400000)).slice(0,10)?'Tomorrow':'';return (relative?relative+' · ':'')+adminDisplayDate(day)}
+function calendarDayButton(day,date,marked,selected,onSelect){const b=document.createElement('button');b.type='button';b.textContent=day;b.classList.toggle('today',date===currentLagosDay());b.classList.toggle('selected',selected);b.classList.toggle('has',marked);b.disabled=date<currentLagosDay();b.setAttribute('aria-label',date+(marked?' · scheduled day':'')+(b.disabled?' · past day':''));if(!b.disabled)b.onclick=onSelect;return b}
+function calendar(){el('month').textContent=month.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});const grid=el('dates');grid.replaceChildren();const year=month.getUTCFullYear(),m=month.getUTCMonth(),start=(new Date(Date.UTC(year,m,1)).getUTCDay()+6)%7,total=new Date(Date.UTC(year,m+1,0)).getUTCDate(),marks=new Set(calendarDays.facebook||[]);for(const p of posts)if(p.everScheduled||['scheduled','published','archived','queued','sending','cancelled'].includes(p.status))marks.add(local(new Date(p.due)).slice(0,10));for(let i=0;i<start;i++)grid.append(document.createElement('span'));for(let day=1;day<=total;day++){const date=year+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');grid.append(calendarDayButton(day,date,marks.has(date),date===el('date').value,()=>{el('date').min=currentLagosDay();el('date').value=date;calendar();location.hash='create'}))}}el('prev').onclick=()=>{month.setUTCMonth(month.getUTCMonth()-1);calendar()};el('next').onclick=()=>{month.setUTCMonth(month.getUTCMonth()+1);calendar()};el('date').onchange=calendar;
+const queueOpenDays = new Set();
+let lastQueueFilter;
+const isScheduled = (post, now = Date.now()) => post.status === 'scheduled' && post.due > now;
+const needsAttention = (post, now = Date.now()) =>
+  post.status === 'review' || (post.status === 'queued' && post.due <= now);
+
+function postElement(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+function renderQueuePost(post, now) {
+  const article = postElement('article', '', 'post');
+  const media = post.media && post.mediaKind !== 'video'
+    ? postElement('img', '', 'thumb')
+    : postElement('span', post.mediaKind === 'video' ? '▷' : '☷', 'thumb');
+  if (media.tagName === 'IMG') {
+    media.src = post.media;
+    media.alt = '';
+    media.loading = 'lazy';
+  }
+  const body = document.createElement('div');
+  body.append(postElement('h3', post.caption || 'Media post'), postElement('small', format(post.due) + ' · Facebook'));
+  if (post.permalink) {
+    const link = postElement('a', 'Open Facebook post ↗', 'queue-permalink');
+    link.href = post.permalink;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    body.append(link);
+  }
+  const attention = needsAttention(post, now);
+  if (attention) body.append(postElement('p', post.result || 'Local queue expired before Facebook confirmed a booking.', 'queue-detail'));
+  const actions = postElement('div', '', 'queueactions');
+  const active = isScheduled(post, now);
+  const label = attention ? 'Needs attention' : {
+    scheduled: active ? 'Scheduled on Facebook' : 'Awaiting confirmation',
+    published:'Published', queued:'Local queue', preparing:'Confirming…', sending:'Sending…',
+  }[post.status] || post.status;
+  actions.append(postElement('span', label, attention ? 'badge review' : 'badge'));
+  if(active){const changeTime=postElement('button','Reschedule');changeTime.onclick=()=>openScheduleEditor(actions,post,'facebook',()=>refresh());actions.append(changeTime);}
+  if(post.rescheduleError)body.append(postElement('p',post.rescheduleError,'queue-detail'));
+  const videoLocal = post.status==='scheduled'&&post.mediaKind==='video'&&post.due>now;
+  const localOnly = ['review','queued','published','archived'].includes(post.status)||(post.status==='scheduled'&&post.due<=now)||videoLocal;
+  if (localOnly || active) {
+    const remove = postElement('button', 'Delete');
+    remove.onclick = async () => {
+      if (!confirm(videoLocal?'Delete this planner entry? The video remains scheduled on Facebook; cancel there if needed.':localOnly ? 'Delete this entry from After Dark? Any published Facebook post stays on Facebook.' : 'Cancel and delete this future Facebook schedule?')) return;
+      remove.disabled = true;
+      el('queue-message').textContent = '';
+      try {
+        await api('/api/posts/' + post.id+(videoLocal?'?local=1':''), {method:'DELETE'});
+        await refresh();
+      } catch (error) {
+        el('queue-message').textContent = error.message;
+        remove.disabled = false;
+      }
+    };
+    actions.append(remove);
+  }
+  article.append(media, body, actions);
+  return article;
+}
+function renderFacebookDraft(draft){const article=postElement('article','','post'),image=draft.media&&draft.mediaKind!=='video'?postElement('img','','thumb'):postElement('span','☷','thumb');if(image.tagName==='IMG'){image.src=draft.media;image.alt='';image.loading='lazy'}const body=postElement('div','');body.append(postElement('h3',draft.caption||'Media draft'),postElement('small','Facebook · Draft'));const actions=postElement('div','','queueactions'),edit=postElement('button','Edit'),remove=postElement('button','Delete');edit.onclick=()=>{fbDraftId=draft.id;el('caption').value=draft.caption||'';el('media').value=draft.media||'';mediaKind=draft.mediaKind||'image';if(draft.draftAt&&Date.parse(draft.draftAt)>Date.now()){const at=local(new Date(draft.draftAt));el('date').value=at.slice(0,10);el('time').value=at.slice(11)}else initialTime();preview();location.hash='create'};remove.onclick=async()=>{if(!confirm('Delete this draft?'))return;try{await removeOwnerDraft(draft.id);if(fbDraftId===draft.id)fbDraftId=null;await loadOwnerDrafts()}catch(e){el('queue-message').textContent=e.message}};actions.append(edit,remove);article.append(image,body,actions);return article}
+
+function render() {
+  const list = el('list');
+  const now = Date.now();
+  const visible = posts.filter(post => !['archived','dismissed','cancelled'].includes(post.status));
+  const rows = visible.filter(post => {
+    if (filter === 'scheduled') return isScheduled(post, now);
+    if (filter === 'review') return needsAttention(post, now);
+    return filter === 'all' || post.status === filter;
+  }).sort((a,b) => filter === 'scheduled' ? a.due - b.due : b.due - a.due);
+
+  const groups = new Map();
+  for (const post of rows) {
+    const day = local(new Date(post.due)).slice(0,10);
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(post);
+  }
+  if (groups.size && lastQueueFilter !== filter) {
+    lastQueueFilter = filter;
+    queueOpenDays.clear();
+    queueOpenDays.add(groups.has(currentLagosDay()) ? currentLagosDay() : groups.keys().next().value);
+  }
+  list.replaceChildren();
+  for (const [day, entries] of groups) {
+    const group = postElement('details', '', 'queue-day');
+    group.open = queueOpenDays.has(day);
+    group.append(postElement('summary', dayGroupLabel(day) + ' · ' + entries.length + (entries.length === 1 ? ' post' : ' posts')),
+      ...entries.map(post => renderQueuePost(post, now)));
+    group.ontoggle = () => {
+      if (!group.isConnected) return;
+      if (group.open) queueOpenDays.add(day);
+      else queueOpenDays.delete(day);
+    };
+    list.append(group);
+  }
+  const drafts=['all','draft'].includes(filter)?ownerDrafts.filter(d=>d.channel==='facebook'):[];if(drafts.length){const group=postElement('details','','queue-day');group.open=filter==='draft'||!rows.length;group.append(postElement('summary','Drafts · '+drafts.length),...drafts.map(renderFacebookDraft));list.append(group)}
+  if (!rows.length&&!drafts.length) list.append(postElement('div',
+    {scheduled:'No upcoming Facebook schedules.', review:'No posts need attention.', published:'No recent published posts.'}[filter] || 'No posts to show.', 'empty'));
+  el('scheduledcount').textContent = visible.filter(post => isScheduled(post, now)).length;
+  el('publishedcount').textContent = visible.filter(post => post.status === 'published').length;
+  el('attentioncount').textContent = visible.filter(post => needsAttention(post, now)).length;
+  calendar();
+}
+let facebookConnected=false,facebookLoaded=false;
+async function refresh(){const d=await api('/api/posts');mergeCalendarDays(d.calendarDays);posts=d.posts.filter(p=>p.channel==='facebook');const access=d.facebookConnection;const connected=access?.status==='connected';facebookConnected=connected;facebookLoaded=true;updatePlatformStatuses();el('connected').textContent=connected?'● Connected':'Check Page access ↗';el('connectionpill').textContent=connected?'● Facebook connected':(access?.status==='unavailable'?'Facebook check unavailable':'Facebook access needs attention');el('pagecount').textContent=connected?'1':'0';const name=access?.page?.name||d.facebookDiagnostic?.page?.name;if(name){el('pagename').textContent=name;document.querySelector('.previewtop strong').textContent=name}el('submit').disabled=!connected;const needs=posts.filter(p=>needsAttention(p)).length;el('notice').classList.toggle('hidden',connected&&!needs);el('notice').textContent=!connected?access?.message:needs+' older post'+(needs===1?' needs':'s need')+' attention. Check the Posts tab. New posts are scheduled directly with Facebook.';render();if(/^#platform-[^/]+\/calendar$/.test(location.hash))renderPlatform(ownerPlatform,'calendar')}
+el('form').onsubmit=async e=>{e.preventDefault();if(uploading)return;const caption=el('caption').value,media=el('media').value.trim();if(!caption.trim()&&!media)return message('Add a caption, photo or video first.',true);el('submit').disabled=true;message('Sending your schedule to Facebook…');try{await api('/api/posts',{method:'POST',body:JSON.stringify({channels:['facebook'],caption,media,mediaKind,at:el('date').value+'T'+el('time').value+':00+01:00'})});message('Confirmed — Facebook has your post scheduled.');if(fbDraftId){try{await removeOwnerDraft(fbDraftId)}catch{}fbDraftId=null;void loadOwnerDrafts()}localStorage.removeItem('after-dark-draft');el('caption').value='';el('remove').click();initialTime();preview();await refresh()}catch(e){message(e.message,true);await refresh().catch(()=>{})}finally{el('submit').disabled=!facebookConnected}};
+el('draft').onclick=async()=>{const draft={caption:el('caption').value,media:el('media').value,mediaKind,date:el('date').value,time:el('time').value,id:fbDraftId};localStorage.setItem('after-dark-draft',JSON.stringify(draft));el('draft').disabled=true;try{const result=await writeOwnerDraft({channel:'facebook',caption:draft.caption,mediaUrl:draft.media,mediaKind,draftAt:draft.date+'T'+draft.time+'+01:00',...(fbDraftId?{id:fbDraftId}:{})});fbDraftId=result.draft.id;localStorage.setItem('after-dark-draft',JSON.stringify({...draft,id:fbDraftId}));message('Draft saved to After Dark.');await loadOwnerDrafts()}catch(e){message('Draft saved on this device: '+e.message,true)}finally{el('draft').disabled=false}};try{const d=JSON.parse(localStorage.getItem('after-dark-draft'));if(d){for(const k of ['caption','media','date','time'])if(d[k])el(k).value=d[k];fbDraftId=d.id||null;mediaKind=d.mediaKind||'image';preview()}}catch{}
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()});
+el('attention-link').onclick = () => document.querySelector('[data-filter="review"]').click();
+el('scheduled-link').onclick = () => document.querySelector('[data-filter="scheduled"]').click();
+const viewNames = {connections:'Connections', home:'Overview', create:'Create post', calendar:'Calendar', posts:'Posts', admin:'Admin dashboard', 'admin-users':'Users', 'admin-feedback':'Feedback', 'admin-waitlist':'Waitlist'};
+const screens = document.querySelectorAll('[data-screen]');
+const viewLinks = document.querySelectorAll('[data-view-link]');
+const platformDetails = {
+  whatsapp: {id:'whatsapp',name:'WhatsApp', noun:'Status', formats:['Text status','Photo status','Video status'], extras:['inbox','contacts','settings'], description:'Manage your business conversations and Status plans.'},
+  instagram: {id:'instagram',name:'Instagram', noun:'Post', formats:['Photo post','Carousel','Reel','Story'], extras:[], description:'Plan posts, Reels and Stories.'},
+  tiktok: {id:'tiktok',name:'TikTok', noun:'Post', formats:['Video','Photo'], extras:[], description:'Plan your videos and photo posts.'},
+  youtube: {id:'youtube',name:'YouTube', noun:'Video', formats:['Video','Short'], extras:[], description:'Plan your channel uploads and Shorts.'},
+  x: {id:'x',name:'X / Twitter', noun:'Post', formats:['Text post','Photo post','Video post'], extras:[], description:'Plan posts and media.'},
+  'meta-ads': {id:'meta-ads',name:'Meta Ads', noun:'Campaign', formats:['Awareness','Traffic','Engagement','Leads','App promotion','Sales'], extras:[], description:'Plan campaigns, creative and budgets.'},
+  'google-ads': {id:'google-ads',name:'Google Ads', noun:'Campaign', formats:['Search','Display','Shopping','Demand Gen','Performance Max'], extras:['performance'], description:'Plan campaigns, creative and budgets.'}
+};
+let ownerPlatform = 'facebook', platformMonth = new Date(), platformFormDate = '', editingPlan = null;
+const routeFor = (id,view) => id === 'facebook' ? '#' + view : '#platform-' + id + '/' + view;
+const createEl = (tag,cls,content) => {const node=document.createElement(tag);if(cls)node.className=cls;if(content!==undefined)node.textContent=content;return node;};
+function brandIcon(id,cls=''){const img=createEl('img','brand-platform-icon'+(cls?' '+cls:''));img.src='/brand/'+id+'.svg';img.alt='';img.dataset.brand=id;return img}
+function platformName(id){return id==='facebook'?'Facebook':platformDetails[id]?.name||'Facebook'}
+function updatePlatformStatuses(){for(const link of document.querySelectorAll('[data-platform]')){const id=link.dataset.platform,status=link.querySelector('[data-platform-status]');if(!status)continue;const active=id==='facebook'?facebookConnected:id==='instagram'?igConnected():id==='meta-ads'?metaAdsConnected():id==='youtube'?ytData?.status==='connected':false;status.textContent=active?'Active':id==='facebook'?(facebookLoaded?'Reconnect':'Checking'):id==='instagram'?(igLoaded?'Reconnect':'Checking'):['whatsapp','meta-ads','youtube'].includes(id)?'Setup':'Coming soon';status.dataset.state=active?'active':'pending';}}
+const platformLabel = (view,p) => ({home:'Overview',create:'Create '+p.noun.toLowerCase(),calendar:'Calendar',posts:p.id==='meta-ads'?'Ads':p.noun==='Campaign'?'Campaigns':p.noun==='Status'?'Status plans':p.noun==='Video'?'Videos':'Posts',inbox:'Inbox',contacts:'Contacts',settings:'Settings',performance:'Performance',billing:'Billing & payments',connect:p.name+' account'}[view]);
+const calendarSynced=new Map();
+function platformDaysKey(id){return 'after-dark-platform-days-'+id+(id==='meta-ads'&&metaAccountId?'-'+metaAccountId:'')}
+function localCalendarDays(id){try{return JSON.parse(localStorage.getItem(platformDaysKey(id))||'[]')}catch{return []}}
+function rememberLocalPlans(id,rows){const days=[...new Set([...localCalendarDays(id),...rows.filter(r=>r.at&&Number.isFinite(Date.parse(r.at))).map(r=>r.at.slice(0,10))])].sort();localStorage.setItem(platformDaysKey(id),JSON.stringify(days));return days}
+function syncLocalCalendar(id,days){const key=days.join(',');if(!days.length||calendarSynced.get(id)===key)return;calendarSynced.set(id,key);api('/api/calendar-history',{method:'POST',body:JSON.stringify({channel:id,days})}).then(d=>{mergeCalendarDays(d.days);if(location.hash===routeFor(id,'calendar'))renderPlatform(id,'calendar')}).catch(()=>calendarSynced.delete(id))}
+function planKey(id){return 'after-dark-platform-plans-'+id+(id==='meta-ads'&&metaAccountId?'-'+metaAccountId:'')}
+function localPlans(id) {try{const key=planKey(id),rows=JSON.parse(localStorage.getItem(key)||'[]'),days=rememberLocalPlans(id,rows),recent=rows.filter(r=>id==='meta-ads'||!r.at||!Number.isFinite(Date.parse(r.at))||Date.parse(r.at)>Date.now()-3*86400000);if(recent.length!==rows.length)localStorage.setItem(key,JSON.stringify(recent));if(id!=='meta-ads')syncLocalCalendar(id,days);return recent}catch{return []}}
+function savePlans(id,rows) {try{const days=rememberLocalPlans(id,rows);localStorage.setItem(planKey(id),JSON.stringify(rows));if(id!=='meta-ads')syncLocalCalendar(id,days);return true}catch{return false}}
+function platformLink(id,view,label,cls='') {const a=createEl('a',cls,label);a.href=routeFor(id,view);return a}
+function platformDayGroups(rows){const groups=new Map();for(const r of [...rows].sort((a,b)=>(b.at||'').localeCompare(a.at||''))){const day=r.at?r.at.slice(0,10):'Drafts';if(!groups.has(day))groups.set(day,[]);groups.get(day).push(r)}return groups}
+function platformDayGroup(day,items,open){const group=createEl('details','queue-day');group.open=open;group.append(createEl('summary','',dayGroupLabel(day)+' · '+items.length+(items.length===1?' post':' posts')));return group}
+function platformCard(title,body) {const card=createEl('section','panel platform-card');card.append(createEl('h2','',title));if(body)card.append(createEl('p','',body));return card}
+function platformPanel(title,tag){const section=createEl('section','panel platform-form-panel'),head=createEl('div','panelhead'),body=createEl('div','panelbody');head.append(createEl('h2','',title));if(tag)head.append(createEl('span','pill',tag));section.append(head,body);return {section,body,head}}
+function platformIcon(selector){return document.querySelector(selector)?.cloneNode(true) || createEl('span','icon','•')}
+let waData=null,waLoading=false,waLoaded=false;
+let igData=null,igLoading=false,igLoaded=false,igReconnect=false;
+let metaAdsData=null,metaAdsLoading=false,metaAdsLoaded=false,metaPortfolio='',metaAccountId='';
+function metaAdsSelection(){const accounts=metaAdsData?.accounts||[],groups=[{id:'all',name:'All ad accounts',accountIds:accounts.map(a=>a.adAccountId),verified:true},...(metaAdsData?.portfolios||[])];if(!groups.some(p=>p.id===metaPortfolio))metaPortfolio='all';const group=groups.find(p=>p.id===metaPortfolio);const choices=accounts.filter(a=>group?.accountIds.includes(a.adAccountId));if(!choices.some(a=>a.adAccountId===metaAccountId))metaAccountId='';const account=choices.find(a=>a.adAccountId===metaAccountId)||null;if(metaAdsData)metaAdsData.account=account;return {groups,group,choices,account};}
+let metaReconnect=false,metaEditingDraft=null;
+function metaField(root,label,tag='input',value='',options=null,type='text'){const wrap=createEl('label');wrap.append(createEl('span','',label));const el=createEl(tag);if(tag==='input')el.type=type;if(options)for(const [v,t] of options){const option=createEl('option','',t);option.value=v;el.append(option)}el.value=value??'';wrap.append(el);root.append(wrap);return el;}
+function metaCompactToolbar(root,view){const {groups,choices,account,group}=metaAdsSelection(),box=createEl('div','meta-toolbar');const portfolio=metaField(box,'Business portfolio','select',metaPortfolio,groups.map(g=>[g.id,g.name]));const select=metaField(box,'Ad account','select',metaAccountId,choices.length?choices.map(a=>[a.adAccountId,a.name]):[['','No accounts']]);select.disabled=!choices.length;const change=()=>{metaEditingDraft=null;renderPlatform('meta-ads',view)};portfolio.onchange=()=>{metaPortfolio=portfolio.value;metaAccountId='';change()};select.onchange=()=>{metaAccountId=select.value;change()};root.append(box);if(!account)root.append(createEl('p','hint',group?.verified?'No ad accounts in this portfolio.':'Meta has not verified ad accounts for this portfolio. Choose All ad accounts.'));return account;}
+function metaMetricGrid(card,items){const grid=createEl('div','meta-summary');for(const [name,value] of items){const box=createEl('div');box.append(createEl('strong','',String(value)),createEl('small','',name));grid.append(box)}card.body.append(grid)}
+function renderMetaClean(root,view){
+  if(!metaAdsLoaded){root.append(platformCard('Meta Ads','Checking connection…'));return}
+  const connected=metaAdsConnected();
+  if(view==='connect'||!connected){const card=platformPanel('Meta connection',connected?'Connected':'Not connected');root.append(card.section);if(connected&&!metaReconnect){const data=metaAdsData,permissions=data.permissions||[];const life={system_non_expiring_verified:'Verified system-user connection · no scheduled expiry',system_expiring_verified:'Verified system-user connection · automatic renewal',extended:'User connection · expires '+(data.expiresAt?new Date(data.expiresAt).toLocaleDateString('en-NG'):'at Meta’s limit'),unverified:'Token lifetime not verified'};card.body.append(createEl('p','hint',life[data.tokenLifetime]||'System-user setup required'));if(data.maintenanceStatus==='renewal_failed')card.body.append(createEl('p','status','Automatic renewal needs attention. Existing authorization is retained.'));card.body.append(createEl('p','',`${data.portfolios.filter(p=>p.id!=='unassigned').length} business portfolios · ${data.accounts.length} ad accounts`),createEl('p','hint',permissions.includes('ads_management')?'Meta ads_management granted · drafts and paused campaign staging available.':'Read access connected · reconnect with ads_management for Meta campaign staging.'));const actions=createEl('div','meta-connection-actions'),refresh=createEl('button','draftbtn','Refresh'),reconnect=createEl('button','draftbtn','Reconnect'),disconnect=createEl('button','draftbtn','Disconnect'),message=createEl('p','status');refresh.onclick=()=>waAction(refresh,message,async()=>{metaAdsData=await api('/api/meta-ads?check=1');renderPlatform('meta-ads','connect')});reconnect.onclick=()=>{metaReconnect=true;renderPlatform('meta-ads','connect')};disconnect.onclick=()=>{if(confirm('Disconnect Meta Ads?'))waAction(disconnect,message,async()=>{metaAdsData=await api('/api/meta-ads',{method:'DELETE'});metaReconnect=false;renderPlatform('meta-ads','connect')})};actions.append(refresh,reconnect,disconnect,platformLink('meta-ads','home','Dashboard','primary'));card.body.append(actions,message);return}const form=createEl('form','platform-plan-form'),mode=metaField(form,'Connection type','select','system_user',[['system_user','System user · lasting connection'],['auto','User token · temporary connection']]),token=metaField(form,'Meta access token','input','',null,'password'),button=createEl('button','primary','Connect Meta'),message=createEl('p','status',metaAdsData?.message||'');token.required=true;token.autocomplete='off';button.type='submit';form.append(button,message);if(connected){const cancel=createEl('button','draftbtn','Cancel');cancel.type='button';cancel.onclick=()=>{metaReconnect=false;renderPlatform('meta-ads','connect')};form.append(cancel)}form.onsubmit=e=>{e.preventDefault();waAction(button,message,async()=>{metaAdsData=await api('/api/meta-ads',{method:'POST',body:JSON.stringify({token:token.value,tokenMode:mode.value})});token.value='';metaReconnect=false;metaAdsSelection();updatePlatformStatuses();location.hash=routeFor('meta-ads','home')})};card.body.append(form,createEl('p','hint','One-time setup: Meta Business settings → Users → System users. Assign this app and the ad account, then generate its token with ads_read, ads_management and business_management. Eligible non-expiring tokens are supported; verified expiring system tokens are renewed automatically before expiry.'));return}
+  const {groups,choices,account,group}=metaAdsSelection();
+  if(view==='home'||view==='performance'){
+    const card=platformPanel('Ad accounts', 'Meta Ads');const portfolio=metaField(card.body,'Business portfolio','select',metaPortfolio,groups.map(g=>[g.id,g.name]));portfolio.onchange=()=>{metaPortfolio=portfolio.value;metaAccountId='';metaEditingDraft=null;renderPlatform('meta-ads','home')};
+    if(!choices.length)card.body.append(createEl('p','empty',group?.verified?'No ad accounts in this portfolio.':'Portfolio membership is not verified by Meta. Choose All ad accounts.'));
+    for(const a of choices){const row=createEl('div','meta-ad-row'),body=createEl('div');body.append(createEl('strong','',a.name),createEl('p','hint',`${a.adAccountId} · ${a.currency}`));const pick=createEl('button',a.adAccountId===metaAccountId?'primary':'draftbtn',a.adAccountId===metaAccountId?'Selected':'Select');pick.onclick=()=>{metaAccountId=a.adAccountId;metaEditingDraft=null;renderPlatform('meta-ads','home')};row.append(body,pick);card.body.append(row);if(a.adAccountId===metaAccountId){const actions=createEl('div','meta-connection-actions');actions.append(platformLink('meta-ads','posts','Ads','draftbtn'),platformLink('meta-ads','billing','Billing & payments','draftbtn'),platformLink('meta-ads','create','Create campaign','primary'));card.body.append(actions);const summary=createEl('div','meta-summary');card.body.append(summary);api('/api/meta-ads?account='+encodeURIComponent(a.adAccountId)).then(d=>{if(!summary.isConnected)return;for(const [label,value] of [['Active status',d.counts.active],['Paused',d.counts.paused],['Completed',d.counts.completed],['Scheduled',d.counts.scheduled]]){const box=createEl('div');box.append(createEl('strong','',String(value)),createEl('small','',label));summary.append(box)}}).catch(e=>{if(summary.isConnected)summary.append(createEl('p','hint',e.message))})}}
+    card.body.append(platformLink('meta-ads','connect','Connection settings','draftbtn'));root.append(card.section);return;
+  }
+  if(!account){const card=platformPanel('Select an ad account','Meta Ads');card.body.append(platformLink('meta-ads','home','Choose account','primary'));root.append(card.section);return}
+  if(view==='create'){renderMetaComposer(root,account);return}
+  if(view==='calendar'){renderMetaCalendar(root,account);return}
+  if(view==='posts'){renderMetaAdHistory(root,account);renderMetaDrafts(root,account);return}
+  if(view==='billing'){renderMetaBilling(root,account);return}
+}
+function metaStatusLabel(status){return ({ACTIVE_UNVERIFIED:'Active status · delivery unverified',PAUSED:'Paused',COMPLETED:'Completed',SCHEDULED:'Scheduled',ISSUE:'Needs review',ARCHIVED:'Archived',DELETED:'Deleted'})[status]||'Other'}
+function renderMetaBilling(root,account){const card=platformPanel('Billing & payments',account.name);card.body.append(createEl('p','hint','Loading billing details…'));root.append(card.section);api('/api/meta-ads?account='+encodeURIComponent(account.adAccountId)).then(d=>{if(!card.section.isConnected)return;const a=d.account;card.body.replaceChildren();metaMetricGrid(card,[['Amount due',metaAmount(a.balance,a.currency)],['Reported spend',metaAmount(a.amountSpent,a.currency)],['Spending limit',Number(a.spendCap)>0?metaAmount(a.spendCap,a.currency):'Not set']]);card.body.append(createEl('p','hint',a.prepaid?'Prepaid account. Meta’s balance field means amount due, not available money. Check available funds in Meta.':'Automatic billing account. Amount due is not available funds.'));const link=createEl('a','primary','Open Meta billing');link.href='https://business.facebook.com/billing_hub/payment_settings?asset_id='+a.adAccountId.slice(4);link.target='_blank';link.rel='noopener noreferrer';card.body.append(link)}).catch(e=>{if(card.section.isConnected)card.body.replaceChildren(createEl('p','hint',e.message))})}
+function renderMetaAdHistory(root,account){const card=platformPanel('Ads',account.name);const list=createEl('div');card.body.append(list);root.append(card.section);list.append(createEl('p','hint','Loading ads…'));api('/api/meta-ads?account='+encodeURIComponent(account.adAccountId)).then(d=>{if(!list.isConnected)return;list.replaceChildren();const filters=createEl('div','tabs');for(const [label,key] of [['All','all'],['Active','ACTIVE_UNVERIFIED'],['Paused','PAUSED'],['Completed','COMPLETED'],['Scheduled','SCHEDULED']]){const b=createEl('button',key==='all'?'active':'',label);b.onclick=()=>{for(const x of filters.children)x.classList.toggle('active',x===b);render(key)};filters.append(b)}const items=createEl('div');list.append(filters,items);function render(key){items.replaceChildren();for(const ad of d.ads.filter(a=>key==='all'||a.status===key)){const row=createEl('div','meta-ad-row'),copy=createEl('div');copy.append(createEl('strong','',ad.name||ad.id));if(ad.start||ad.end)copy.append(createEl('p','hint',[ad.start?.slice(0,10),ad.end?.slice(0,10)].filter(Boolean).join(' – ')));row.append(copy,createEl('span','badge',metaStatusLabel(ad.status)));items.append(row)}}render('all');if(!d.timingVerified)list.append(createEl('p','hint','Meta did not provide campaign dates. Some delivery statuses cannot be verified.'))}).catch(e=>{if(list.isConnected)list.replaceChildren(createEl('p','hint',e.message))})}
+function renderMetaCalendar(root,account){const card=platformPanel('Calendar',account.name);root.append(card.section);card.body.append(createEl('p','hint','Loading schedule…'));Promise.all([api('/api/meta-ads?account='+encodeURIComponent(account.adAccountId)),api('/api/meta-ads/drafts?account='+encodeURIComponent(account.adAccountId))]).then(([d,plans])=>{if(!card.section.isConnected)return;const entries=[...d.ads.filter(a=>a.start||a.end).map(a=>({...a,title:a.name,start:a.start?.slice(0,10),end:a.end?.slice(0,10)})),...plans.drafts.filter(a=>a.start||a.end).map(a=>({...a,status:'DRAFT'}))];const year=platformMonth.getFullYear(),month=platformMonth.getMonth(),calendar=createEl('div','calendar'),header=createEl('div','calheader'),buttons=createEl('div'),prev=createEl('button','','‹'),next=createEl('button','','›');prev.onclick=()=>{platformMonth=new Date(year,month-1,1);renderPlatform('meta-ads','calendar')};next.onclick=()=>{platformMonth=new Date(year,month+1,1);renderPlatform('meta-ads','calendar')};buttons.append(prev,next);header.append(createEl('strong','',platformMonth.toLocaleDateString('en',{month:'long',year:'numeric'})),buttons);const weekdays=createEl('div','days');for(const day of ['M','T','W','T','F','S','S'])weekdays.append(createEl('span','',day));const grid=createEl('div','dates'),details=createEl('div');function forDate(key){return entries.filter(e=>(e.start||e.end)<=key&&(e.end||e.start)>=key)}for(let i=0;i<(new Date(year,month,1).getDay()+6)%7;i++)grid.append(createEl('span'));for(let day=1;day<=new Date(year,month+1,0).getDate();day++){const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');const events=forDate(key);grid.append(calendarDayButton(day,key,events.length>0,false,()=>{details.replaceChildren(createEl('h3','',key));for(const e of events)details.append(createEl('p','',`${e.title} · ${e.status==='DRAFT'?'Draft':metaStatusLabel(e.status)}`));if(!events.length)details.append(createEl('p','hint','No scheduled ads.'))}))}calendar.append(header,weekdays,grid);card.body.replaceChildren(calendar,details)}).catch(e=>{if(card.section.isConnected)card.body.replaceChildren(createEl('p','hint',e.message))})}
+function renderMetaComposer(root,account){
+ const d=metaEditingDraft?.adAccountId===account.adAccountId?metaEditingDraft:null,card=platformPanel(d?'Edit campaign':'Create campaign',account.name),form=createEl('form','platform-plan-form'),status=createEl('p','status');
+ const section=title=>{const s=createEl('section','meta-form-section');s.append(createEl('h3','',title));form.append(s);return s};
+ const setup=section('1. Campaign'),name=metaField(setup,'Campaign name','input',d?.title||''),destination=metaField(setup,'Website URL','input',d?.destination||'',null,'url');setup.append(createEl('p','hint','Website traffic • Facebook and Instagram feeds'));
+ const audience=section('2. Audience'),countries=metaField(audience,'Country codes (e.g. NG, GB)','input',d?.countries?.join(', ')||'NG'),ages=createEl('div','twocol'),min=metaField(ages,'Minimum age','input',d?.ageMin||18,null,'number'),max=metaField(ages,'Maximum age','input',d?.ageMax||65,null,'number');audience.append(ages);const gender=metaField(audience,'Gender','select',d?.gender||'all',[['all','All'],['men','Men'],['women','Women']]);
+ const creative=section('3. Placement & creative'),page=metaField(creative,'Facebook Page','select','',[['','Loading eligible Pages…']]),ig=metaField(creative,'Instagram account','select','',[['','Select Page first']]),places=[];for(const channel of ['facebook','instagram']){const label=createEl('label','meta-check'),check=createEl('input');check.type='checkbox';check.checked=d?d.placements.includes(channel):true;label.append(check,document.createTextNode(channel==='facebook'?'Facebook feed':'Instagram feed'));creative.append(label);places.push([channel,check])}
+ let assets=[];const fillIg=()=>{const a=assets.find(x=>x.id===page.value);ig.replaceChildren(new Option('No linked Instagram account',''));if(a?.instagram)ig.append(new Option(a.instagram.username||a.instagram.id,a.instagram.id));ig.value=a?.instagram?.id||''};page.onchange=fillIg;
+ api('/api/meta-ads/drafts?assets=1&account='+encodeURIComponent(account.adAccountId)).then(r=>{assets=r.pages;page.replaceChildren(new Option('Select Page',''));for(const a of assets)page.append(new Option(a.name,a.id));page.value=d?.pageId||'';fillIg()}).catch(e=>{page.replaceChildren(new Option('Pages unavailable',''));status.textContent=e.message});
+ const headline=metaField(creative,'Headline','input',d?.headline||''),caption=metaField(creative,'Primary text','textarea',d?.caption||''),description=metaField(creative,'Description (optional)','input',d?.description||''),kind=metaField(creative,'Format','select',d?.mediaType||'image',[['image','Image'],['video','Video']]);
+ let media=d?.media||'',thumbnail=d?.thumbnail||'';const preview=createEl('div','meta-form-section'),show=()=>{preview.replaceChildren();if(media){const el=createEl(kind.value==='video'?'video':'img');el.src=media;el.style.maxWidth='100%';el.style.maxHeight='260px';if(kind.value==='video')el.controls=true;preview.append(el)}};const upload=(label,thumb)=>{const file=metaField(creative,label,'input','',null,'file');file.accept=thumb?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,video/mp4';file.onchange=async()=>{if(!file.files?.[0])return;save.disabled=true;try{const f=file.files[0],r=await api('/api/media',{method:'POST',headers:{'Content-Type':f.type},body:f});if(thumb)thumbnail=r.url;else{media=r.url;kind.value=f.type==='video/mp4'?'video':'image';show()}status.textContent='Uploaded.'}catch(e){status.textContent=e.message}finally{save.disabled=false}};return file};upload('Upload creative',false);upload('Video thumbnail (required for video)',true);creative.append(preview);show();kind.onchange=show;
+ const schedule=section('4. Budget & schedule'),budget=metaField(schedule,'Lifetime budget ('+account.currency+')','input',d?.budget||'',null,'number'),dates=createEl('div','twocol'),local=t=>t?new Date(Date.parse(t)+3600000).toISOString().slice(0,16):'',start=metaField(dates,'Start (WAT)','input',local(d?.startTime),null,'datetime-local'),end=metaField(dates,'End (WAT)','input',local(d?.endTime),null,'datetime-local');schedule.append(dates);budget.min='.01';budget.step='.01';for(const el of [name,destination,countries,caption,budget,start,end,page])el.required=true;
+ const save=createEl('button','primary','Save campaign draft');save.type='submit';form.append(save,status,createEl('p','hint','No spending until you approve a prepared campaign.'));form.onsubmit=e=>{e.preventDefault();waAction(save,status,async()=>{if(!media)throw Error('Upload a creative first.');if(kind.value==='video'&&!thumbnail)throw Error('Upload a video thumbnail.');if(end.value<=start.value)throw Error('End must follow start.');await api('/api/meta-ads/drafts',{method:'POST',body:JSON.stringify({action:'save',id:d?.id,adAccountId:account.adAccountId,title:name.value,objective:'OUTCOME_TRAFFIC',budget:budget.value,budgetType:'Lifetime',start:start.value.slice(0,10),end:end.value.slice(0,10),startTime:start.value+'+01:00',endTime:end.value+'+01:00',caption:caption.value,headline:headline.value,description:description.value,destination:destination.value,media,thumbnail,mediaType:kind.value,pageId:page.value,instagramId:ig.value,countries:countries.value.split(',').map(x=>x.trim()),ageMin:Number(min.value),ageMax:Number(max.value),gender:gender.value,placements:places.filter(([,c])=>c.checked).map(([v])=>v),specialCategory:'NONE'})});metaEditingDraft=null;location.hash=routeFor('meta-ads','posts')})};card.body.append(form);root.append(card.section);
+}
+function renderMetaDrafts(root,account){
+ const card=platformPanel('Campaigns',account.name),list=createEl('div');card.body.append(platformLink('meta-ads','create','Create campaign','primary'),list);root.append(card.section);list.append(createEl('p','hint','Loading campaigns…'));
+ const request=(d,body)=>api('/api/meta-ads/drafts',{method:'POST',body:JSON.stringify({id:d.id,adAccountId:account.adAccountId,...body})});
+ api('/api/meta-ads/drafts?account='+encodeURIComponent(account.adAccountId)).then(r=>{if(!list.isConnected)return;list.replaceChildren();for(const d of r.drafts){const row=createEl('div','meta-ad-row'),body=createEl('div'),actions=createEl('div','queueactions'),status=createEl('p','status');body.append(createEl('strong','',d.title),createEl('p','hint',d.currency+' '+d.budget+' lifetime · '+({ready:'Ready for approval',building:'Preparing',submitted:'Submitted to Meta',review:'Review in Ads Manager',paused:'Legacy paused campaign'}[d.stageStatus]||d.stageStatus)),status);if(d.startTime)body.append(createEl('p','hint',new Date(d.startTime).toLocaleString('en-NG',{timeZone:'Africa/Lagos'})+' – '+new Date(d.endTime).toLocaleString('en-NG',{timeZone:'Africa/Lagos'})));
+ if(!d.providerIds&&!d.metaCampaignId&&d.stageStatus==='draft'){const edit=createEl('button','','Edit');edit.onclick=()=>{metaEditingDraft=d;location.hash=routeFor('meta-ads','create')};actions.append(edit)}
+ if(metaAdsData.permissions?.includes('ads_management')&&['draft','building'].includes(d.stageStatus)&&(!d.metaCampaignId||d.providerIds)){const prepare=createEl('button','','Prepare paused ad');prepare.onclick=()=>{if(!confirm('Prepare '+d.title+' on '+account.name+'? No spending.'))return;waAction(prepare,status,async()=>{for(let i=0;i<7;i++){const next=await request(d,{action:'prepare_full',confirmation:'PREPARE_PAUSED_CAMPAIGN'});if(next.waiting||next.draft.stageStatus==='ready')break;}renderPlatform('meta-ads','posts')})};actions.append(prepare)}
+ if(d.stageStatus==='ready'){const launch=createEl('button','primary','Approve & submit');launch.onclick=()=>{if(!confirm('Approve '+d.currency+' '+d.budget+' lifetime budget for '+d.title+' on '+account.name+'? Confirm you checked funding in Meta Billing. This will submit the ad for delivery.'))return;waAction(launch,status,async()=>{await request(d,{action:'activate_full',confirmation:'APPROVE_LIFETIME_SPEND',fundingConfirmed:true,budget:d.budget,currency:d.currency,startTime:d.startTime,endTime:d.endTime});renderPlatform('meta-ads','posts')})};actions.append(launch)}row.append(body,actions);list.append(row)}if(!r.drafts.length)list.append(createEl('p','empty','No campaigns yet.'))}).catch(e=>{list.replaceChildren(createEl('p','hint',e.message))});
+ const metrics=platformPanel('Last 7 days',account.name);root.append(metrics.section);api('/api/meta-ads/drafts?insights=1&account='+encodeURIComponent(account.adAccountId)).then(r=>{const x=r.data?.[0];metrics.body.append(createEl('p','hint',x?'Spend '+account.currency+' '+x.spend+' · Impressions '+x.impressions+' · Clicks '+x.clicks:'No reported activity.'))}).catch(e=>metrics.body.append(createEl('p','hint',e.message)));
+}
+function metaAdsSwitcher(root,view){const {groups,group,choices,account}=metaAdsSelection(),card=platformPanel('Business workspace','Meta Ads');const fields=createEl('div','twocol');for(const [label,items,value,onchange] of [['Business portfolio',groups.map(g=>[g.id,g.name]),metaPortfolio,v=>{metaPortfolio=v;metaAccountId=''}],['Ad account',choices.map(a=>[a.adAccountId,a.name]),metaAccountId,v=>{metaAccountId=v}]] ){const wrap=createEl('label','');wrap.append(createEl('span','label',label));const select=createEl('select');select.setAttribute('aria-label',label);for(const [id,name] of items){const opt=createEl('option','',name);opt.value=id;select.append(opt)}if(!items.length){select.append(createEl('option','','No accounts available'));select.disabled=true}select.value=value;select.onchange=()=>{onchange(select.value);editingPlan=null;metaAdsSelection();renderPlatform('meta-ads',view)};wrap.append(select);fields.append(wrap)}card.body.append(fields);if(account)card.body.append(createEl('p','hint',`${account.adAccountId} · ${account.currency||'Currency unavailable'} · ${account.accountStatus===1?'Active account':'Check account status'}`));if(group&&!group.verified)card.body.append(createEl('p','hint','Meta has not confirmed all accounts in this portfolio.'));if(metaAdsData?.warning)card.body.append(createEl('p','hint',metaAdsData.warning));root.append(card.section);return account;}
+function metaAmount(value,currency){if(value===null||value===undefined||value===''||!currency)return 'Unavailable';try{const f=new Intl.NumberFormat('en',{style:'currency',currency});const digits=f.resolvedOptions().maximumFractionDigits;return f.format(Number(value)/10**digits)}catch{return 'Unavailable'}}
+function renderMetaAdsDashboard(root,view){const stats=metaAdsSelection();if(!metaAdsLoaded){root.append(platformCard('Checking Meta Ads','Loading connected portfolios…'));return}if(!metaAdsConnected()){const card=platformPanel('Connect your Meta businesses','Meta Ads');card.body.append(createEl('p','hint','Connect once to discover every authorized portfolio and ad account.'),platformLink('meta-ads','connect','Connect Meta','primary'));root.append(card.section);return}const account=metaAdsSwitcher(root,view);const summary=createEl('div','metrics');for(const [label,value] of [['Portfolios',stats.groups.filter(g=>g.id!=='unassigned').length],['Ad accounts',metaAdsData.accounts.length],['Active accounts',metaAdsData.accounts.filter(a=>a.accountStatus===1).length],['Drafts',localPlans('meta-ads').length]]){const box=createEl('div','metric');box.append(createEl('strong','',String(value)),createEl('small','',label));summary.append(box)}root.append(summary);if(!account)return;const actions=createEl('div','quick-links');actions.append(platformLink('meta-ads','create','Create campaign','primary quick-link'),platformLink('meta-ads','posts','Campaign drafts','quick-link panel'));root.append(actions);const billing=platformPanel('Account activity','Read-only');billing.body.append(createEl('p','hint','Checking current ads and billing information…'));root.append(billing.section);api('/api/meta-ads?account='+encodeURIComponent(account.adAccountId)).then(d=>{if(!billing.section.isConnected)return;billing.body.replaceChildren();const totals=createEl('div','metrics');for(const [label,value] of [['Running ads',d.counts.active],['Paused ads',d.counts.paused],['Ads needing review',d.counts.issues],['Reported spend',metaAmount(d.account.amountSpent,d.account.currency)]]){const metric=createEl('div','metric');metric.append(createEl('strong','',String(value)),createEl('small','',label));totals.append(metric)}billing.body.append(totals);const details=createEl('div','campaign-group');details.append(createEl('p','', 'Meta reported balance: '+metaAmount(d.account.balance,d.account.currency)),createEl('p','hint','Reported balance is not necessarily spendable prepaid funds. Confirm available funds and billing in Meta before activating an ad.'));const link=createEl('a','draftbtn','Open Meta billing');link.href='https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+account.adAccountId.replace('act_','');link.target='_blank';link.rel='noopener noreferrer';details.append(link);billing.body.append(details);if(!d.complete)billing.body.append(createEl('p','hint','Partial results shown.'));for(const ad of d.ads.slice(0,30)){const row=createEl('div','post');row.append(createEl('div','',ad.name||ad.id),createEl('span','badge',ad.status||'Unknown'));billing.body.append(row)}if(!d.ads.length)billing.body.append(createEl('p','empty','No ads found for this account.'))}).catch(e=>{if(billing.section.isConnected)billing.body.replaceChildren(createEl('p','hint',e.message))});}
+async function loadMetaAds(){if(metaAdsLoading)return;metaAdsLoading=true;try{metaAdsData=await api('/api/meta-ads')}catch(e){metaAdsData={status:'unavailable',message:e.message}}finally{metaAdsLoaded=true;metaAdsLoading=false;metaAdsSelection();updatePlatformStatuses();if(location.hash.startsWith('#platform-meta-ads'))showScreen()}}
+function metaAdsConnected(){return metaAdsData?.status==='connected'}
+window.addEventListener('load',()=>{if(!metaAdsLoaded&&!metaAdsLoading)loadMetaAds()},{once:true});
+function renderMetaAdsConnection(root){
+  const card=platformPanel('Meta Ads account','Connection');root.append(card.section);card.body.append(platformChannel(platformDetails['meta-ads']));
+  if(!metaAdsLoaded){card.body.append(createEl('p','hint','Checking connection…'));return}
+  const form=createEl('form','platform-plan-form'),token=waInput(form,'Marketing API access token','password');token.placeholder=metaAdsConnected()?'Enter a new token to reconnect':'Paste your token';token.required=true;token.autocomplete='off';const button=createEl('button','primary','Discover businesses');button.type='submit';const message=createEl('p','status',metaAdsData?.message||'');message.setAttribute('role','status');form.append(button,message);card.body.append(form);
+  if(metaAdsConnected()){metaAdsSwitcher(root,'connect');const refresh=createEl('button','draftbtn','Refresh accounts');refresh.type='button';refresh.onclick=()=>waAction(refresh,message,async()=>{metaAdsData=await api('/api/meta-ads?check=1');metaAdsSelection();renderPlatform('meta-ads','connect')});card.body.append(refresh,platformLink('meta-ads','home','View dashboard','draftbtn'));const disconnect=createEl('button','draftbtn','Disconnect');disconnect.type='button';disconnect.onclick=()=>{if(confirm('Disconnect all Meta Ads accounts?'))waAction(disconnect,message,async()=>{metaAdsData=await api('/api/meta-ads',{method:'DELETE'});metaAdsSelection();renderPlatform('meta-ads','connect')})};card.body.append(disconnect)}
+  form.onsubmit=e=>{e.preventDefault();waAction(button,message,async()=>{metaAdsData=await api('/api/meta-ads',{method:'POST',body:JSON.stringify({token:token.value,tokenMode:mode.value})});token.value='';metaAdsSelection();updatePlatformStatuses();location.hash=routeFor('meta-ads','home')})};
+  const guide=createEl('details','campaign-group');guide.append(createEl('summary','','Connection help'),createEl('p','hint','Use your Marketing API token with ads_read, ads_management and business_management. No manual business or account IDs are required.'));card.body.append(guide);
+}
+let igRows=[],igQueueLoading=false,igQueueLoaded=false,igDelivery=null;
+async function loadIgQueue(){if(igQueueLoading)return;igQueueLoading=true;try{const d=await api('/api/instagram/posts');igDelivery=d.delivery;mergeCalendarDays({instagram:d.calendarDays||[]});igRows=d.posts.map(p=>({...p,server:true,at:local(new Date(p.due))+'+01:00',format:'Photo post'}));igQueueLoaded=true;if(/^#platform-instagram\/(home|posts|calendar)$/.test(location.hash))showScreen()}catch(e){igQueueLoaded=true}finally{igQueueLoading=false}}
+function igConnected(){return igData?.status==='connected'}
+function igName(){return igConnected()?'@'+igData.account.username:'Instagram'}
+function igStatus(){return !igLoaded?'Checking connection…':igConnected()?'● Connected':igData?.status==='verification_failed'?'Reconnect account':igData?.status==='unavailable'?'Check connection':'Connect account'}
+async function loadIg(force=false){if(igLoading||igLoaded&&!force)return;igLoading=true;try{igData=await api('/api/instagram')}catch(e){igData={status:'unavailable',message:e.message}}finally{igLoaded=true;igLoading=false;updatePlatformStatuses();if(location.hash==='#platform-instagram/create'){document.querySelector('#platform-content .platform-channel')?.replaceWith(platformChannel(platformDetails.instagram));const name=document.querySelector('#platform-content .platform-preview .previewtop strong');if(name)name.textContent=igName()}else if(location.hash.startsWith('#platform-instagram/'))showScreen()}}
+async function loadWa(force=false){if(waLoading||waLoaded&&!force)return;waLoading=true;try{waData=await api('/api/whatsapp');waLoaded=true}catch(error){waData={error:error.message};waLoaded=true}finally{waLoading=false;if(location.hash==='#platform-whatsapp/create'){document.querySelector('#platform-content .platform-channel')?.replaceWith(platformChannel(platformDetails.whatsapp))}else if(location.hash.startsWith('#platform-whatsapp/'))showScreen()}}
+function platformChannel(p){const isWa=p.name==='WhatsApp',isIg=p.name==='Instagram',isMeta=p.id==='meta-ads';const row=isWa||isIg||isMeta?platformLink(p.id,'connect','','channel platform-channel'):createEl('div','channel platform-channel');const icon=brandIcon(p.id,'fb');const text=createEl('span');const connected=isIg?igConnected():isMeta?metaAdsConnected():isWa&&waData?.connected;text.append(createEl('strong','',isIg?igName():isMeta?(metaAdsData?.account?.name||p.name):connected?waData.account.name:p.name),createEl('small','',isIg?'Instagram account':isMeta?(metaAdsData?.account?.adAccountId||'Advertising account'):connected?waData.account.displayPhone:'Account not connected'));const status=createEl('span','connected',isIg?igStatus():connected?'● Connected':isWa||isMeta?'Connect account':'Connection pending');if(connected)status.style.color='var(--accent)';row.append(icon,text,status);return row}
+function waInput(form,label,type='text',value=''){const wrap=createEl('label');const input=createEl(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.value=value;wrap.append(createEl('span','',label),input);form.append(wrap);return input}
+function waAction(button,message,operation){button.disabled=true;message.textContent='Saving…';return operation().catch(error=>{message.textContent=error.message}).finally(()=>{button.disabled=false})}
+function renderWaView(view,root){
+  const p=platformDetails.whatsapp;
+  if(view==='connect'){
+    const card=platformPanel('WhatsApp Business account','WhatsApp');card.body.append(platformChannel(p));
+    if(waData?.connected){
+      const hook=waData.webhook;card.body.append(createEl('h3','','Webhook setup'),createEl('p','hint',hook.lastReceivedAt?'Incoming events received':'Waiting for incoming events'));
+      for(const [label,value] of [['Callback URL',hook.url],['Verify token',hook.verifyToken]]){card.body.append(createEl('span','label',label),createEl('code','wa-setup-code',value||''))}
+      card.body.append(createEl('p','hint','In Meta Developers → WhatsApp → Configuration, enter these values, subscribe to messages and send a test message.'));
+      const refresh=createEl('button','','Check live connection');const diagnostic=createEl('p','status');diagnostic.setAttribute('role','status');refresh.onclick=async()=>{refresh.disabled=true;diagnostic.textContent='Checking…';try{const h=await api('/api/whatsapp?check=1');diagnostic.textContent='API: '+h.apiConnection.replaceAll('_',' ')+' · Incoming messages: '+h.inboundCount+' · '+(h.webhook.lastInboundAt?'Message received '+format(Date.parse(h.webhook.lastInboundAt)):h.webhook.lastMatchingEventAt?'Signed event received, no incoming message yet':h.webhook.lastSignedEventAt?'Event received for another number':'No incoming webhook confirmed yet')+'. '+(h.nextStep||'')}catch(error){diagnostic.textContent=error.message}finally{refresh.disabled=false}};card.body.append(refresh,diagnostic);
+    }else{
+      const form=createEl('form','wa-setup-form');
+      const instructions=createEl('a','primary','Open Meta Developers');instructions.href='https://developers.facebook.com/apps/';instructions.target='_blank';instructions.rel='noopener noreferrer';card.body.append(instructions,createEl('p','hint','Add WhatsApp to your Meta app. Use the phone number ID, access token, and app secret from its dashboard.'));
+      const phone=waInput(form,'Phone number ID');phone.required=true;const token=waInput(form,'WhatsApp access token','password');token.required=true;token.autocomplete='off';const secret=waInput(form,'Meta app secret','password');secret.required=true;secret.autocomplete='off';
+      const submit=createEl('button','primary','Verify and connect');submit.type='submit';const message=createEl('p','status');message.setAttribute('role','status');form.append(submit,message);
+      form.onsubmit=e=>{e.preventDefault();waAction(submit,message,async()=>{await api('/api/whatsapp',{method:'POST',body:JSON.stringify({action:'connect',phoneId:phone.value,token:token.value,appSecret:secret.value})});token.value=secret.value='';await loadWa(true)})};card.body.append(form);
+    }root.append(card.section);return;
+  }
+  if(view==='settings'){
+    const card=platformPanel('WhatsApp automation');const form=createEl('form');const settings=waData?.settings||{};const checks={};
+    for(const [key,label,description] of [['autoReply','Automatic chatbot replies','Send a greeting once per customer per day.'],['autoSave','Save new contacts','Save incoming names and numbers in After Dark.']]){const row=createEl('label','platform-setting'),text=createEl('div');text.append(createEl('strong','',label),createEl('p','',description));const check=createEl('input');check.type='checkbox';check.setAttribute('role','switch');check.checked=Boolean(settings[key]);check.disabled=!waData?.connected;checks[key]=check;row.append(text,check);form.append(row)}
+    const reply=waInput(form,'Automatic reply message','textarea',settings.replyText||'');reply.maxLength=1000;reply.disabled=!waData?.connected;const button=createEl('button','primary','Save settings');button.type='submit';button.disabled=!waData?.connected;const message=createEl('p','status');message.setAttribute('role','status');form.append(button,message);
+    form.onsubmit=e=>{e.preventDefault();waAction(button,message,async()=>{await api('/api/whatsapp',{method:'POST',body:JSON.stringify({action:'settings',autoReply:checks.autoReply.checked,autoSave:checks.autoSave.checked,replyText:reply.value})});await loadWa(true)})};card.body.append(form);root.append(card.section);return;
+  }
+  const card=platformPanel(view==='contacts'?'Contacts':'Inbox','WhatsApp');const refresh=createEl('button','','Refresh');refresh.onclick=()=>loadWa(true);card.head.append(refresh);
+  if(!waData?.connected){card.body.append(createEl('p','empty','Connect your WhatsApp Business account first.'),platformLink('whatsapp','connect','Connect WhatsApp','primary'));root.append(card.section);return}
+  if(view==='contacts'){
+    for(const contact of waData.contacts||[]){const item=createEl('div','post'),avatar=createEl('span','thumb','WA'),detail=createEl('div');detail.append(createEl('h3','',contact.name),createEl('small','','+'+contact.number));item.append(avatar,detail);card.body.append(item)}
+    if(!waData.contacts?.length)card.body.append(createEl('p','empty','No saved contacts yet.'));
+  }else{
+    const groups=new Map();for(const m of waData.messages||[]){if(!groups.has(m.number))groups.set(m.number,[]);groups.get(m.number).push(m)}
+    for(const [number,messages] of groups){const thread=createEl('details','wa-inbox-row');thread.append(createEl('summary','',messages[0].name+' · +'+number));const chat=createEl('div','wa-thread');for(const m of [...messages].reverse()){const box=createEl('div','wa-message '+m.direction,m.text);box.append(createEl('small','',format(m.at)+(m.automatic?' · Auto reply':'')));chat.append(box)}thread.append(chat);
+      const status=createEl('p','status');const save=createEl('button','','Save contact');save.type='button';save.onclick=()=>waAction(save,status,async()=>{await api('/api/whatsapp',{method:'POST',body:JSON.stringify({action:'save-contact',number})});status.textContent='Contact saved.'});thread.append(save);
+      const recent=messages.find(m=>m.direction==='in');const form=createEl('form');const reply=createEl('textarea');reply.placeholder='Write a reply…';reply.setAttribute('aria-label','Reply to '+messages[0].name);reply.maxLength=4096;const send=createEl('button','primary','Send');send.type='submit';send.disabled=!recent||Date.now()-recent.at>=86400000;reply.disabled=send.disabled;form.append(reply,send);form.onsubmit=e=>{e.preventDefault();if(!reply.value.trim())return;waAction(send,status,async()=>{await api('/api/whatsapp',{method:'POST',body:JSON.stringify({action:'reply',number,text:reply.value})});await loadWa(true)})};thread.append(form,status);if(reply.disabled)thread.append(createEl('p','hint','The 24-hour reply window has closed.'));card.body.append(thread)}
+    if(!groups.size)card.body.append(createEl('p','empty','No incoming messages yet.'));
+  }root.append(card.section);
+}
+function platformQuickLink(id,view,title,description,iconSelector){const a=platformLink(id,view,'','panel quick-link'),copy=createEl('span');copy.append(createEl('strong','',title),createEl('small','',description));a.append(platformIcon(iconSelector),copy,platformIcon('#home .quick-link > .icon:last-child'));return a}
+function campaignFields(id,form,draft,onPreview){
+  const meta=id==='meta-ads',groupLabel=meta?'Ad set':'Ad group';
+  const section=createEl('section','campaign-section');form.append(section);section.append(createEl('h3','','Campaign settings'));
+  const make=(root,label,key,initial='',options=null,type='text')=>{const wrap=createEl('label'),input=createEl(options?'select':type==='textarea'?'textarea':'input');if(options){for(const value of options){const option=createEl('option','',value);option.value=value;input.append(option)}}else if(type!=='textarea'){input.type=type;if(type==='number'){input.min='0';input.step='0.01'}}input.value=initial||input.value;input.dataset.campaignField=key;wrap.append(createEl('span','',label),input);root.append(wrap);return input};
+  const cfg=draft?.campaign||{};
+  make(section,'Budget type','budgetType',cfg.budgetType,meta?['Daily','Lifetime']:['Daily']);
+  make(section,'Currency','currency',meta?metaAdsData?.account?.currency||'':cfg.currency,meta&&metaAdsData?.account?.currency?[metaAdsData.account.currency]:['NGN','USD','GBP','EUR']);
+  make(section,'Bidding strategy','bidding',cfg.bidding,meta?['Highest volume','Cost per result goal','Bid cap','Highest value']:['Maximize clicks','Maximize conversions','Target CPA','Target ROAS','Manual CPC']);
+  if(meta){make(section,'Buying type','buyingType',cfg.buyingType,['Auction','Reservation']);make(section,'Budget allocation','budgetAllocation',cfg.budgetAllocation,['Campaign budget','Ad set budgets']);make(section,'Campaign spending limit (optional)','spendLimit',cfg.spendLimit,null,'number');make(section,'Special ad category','category',cfg.category,['None','Housing','Employment','Financial products and services','Social issues, elections or politics']);make(section,'Special ad category countries (if applicable)','categoryCountries',cfg.categoryCountries);section.append(createEl('p','hint','For property and land advertising, select Housing where required. Meta applies special-category targeting restrictions.'))}
+  else{make(section,'EU political advertising declaration','political',cfg.political,['Not selected','Does not contain EU political advertising','Contains EU political advertising']);make(section,'Networks','networks',cfg.networks,['Google Search','Search and search partners','Display','Eligible campaign networks'])}
+  const groups=createEl('div');section.append(createEl('h3','',''+groupLabel+'s'),groups);
+  function addAd(parent,ad={}){
+    const box=createEl('div','campaign-ad');box.dataset.ad='true';const head=createEl('div','campaign-subhead');head.append(createEl('strong','','Ad'));const actions=createEl('div','queueactions');const preview=createEl('button','','Preview');preview.type='button';preview.onclick=()=>onPreview(box);const remove=createEl('button','','Remove ad');remove.type='button';remove.onclick=()=>box.remove();actions.append(preview,remove);head.append(actions);box.append(head);
+    make(box,'Ad name','name',ad.name);make(box,'Destination URL','url',ad.url,null,'url');
+    if(meta){make(box,'Facebook Page ID','pageId',ad.pageId||metaAdsData?.account?.pageId);make(box,'Instagram account ID (optional)','instagramId',ad.instagramId||metaAdsData?.account?.instagramId);make(box,'Ad setup','setup',ad.setup,['Create ad','Use existing post']);make(box,'Existing post ID (optional)','postId',ad.postId);make(box,'Ad format','format',ad.format,['Single image','Single video','Carousel']);make(box,'Primary text','text',ad.text,null,'textarea');make(box,'Headline','headline',ad.headline);make(box,'Description','description',ad.description);make(box,'Call to action','cta',ad.cta,['Learn more','Shop now','Sign up','Contact us','Send message','Apply now','Book now','Download','Get quote','Call now']);const media=make(box,'Media URL','media',ad.media,null,'url');const file=createEl('input');file.type='file';file.accept='image/jpeg,image/png,image/webp,video/mp4';file.setAttribute('aria-label','Upload ad creative');box.append(file);const uploadStatus=createEl('p','hint','');box.append(uploadStatus);file.onchange=async()=>{const selected=file.files?.[0];if(!selected)return;file.disabled=true;uploadStatus.textContent='Uploading…';try{const result=await api('/api/media',{method:'POST',headers:{'Content-Type':selected.type},body:selected});media.value=result.url;uploadStatus.textContent='Creative uploaded';onPreview(box)}catch(e){uploadStatus.textContent=e.message}finally{file.disabled=false}};make(box,'Carousel card media URLs (one per line)','carouselMedia',ad.carouselMedia,null,'textarea');make(box,'Display link','displayLink',ad.displayLink);make(box,'URL tracking parameters','urlTags',ad.urlTags);make(box,'Instant form ID (optional)','leadFormId',ad.leadFormId)}
+    else{make(box,'Ad format','format',ad.format,['Responsive search','Responsive display','Image / video asset']);for(let i=1;i<=3;i++){const input=make(box,'Headline '+i,'headline'+i,ad['headline'+i]);input.maxLength=30}for(let i=1;i<=2;i++){const input=make(box,'Description '+i,'description'+i,ad['description'+i],null,'textarea');input.maxLength=90}make(box,'Image or video asset URL','media',ad.media,null,'url')}
+    parent.append(box);
+  }
+  function addGroup(group={}){
+    const box=createEl('div','campaign-group');box.dataset.group='true';const head=createEl('div','campaign-subhead');head.append(createEl('strong','',groupLabel));const remove=createEl('button','','Remove '+groupLabel.toLowerCase());remove.type='button';remove.onclick=()=>box.remove();head.append(remove);box.append(head);
+    make(box,groupLabel+' name','name',group.name);make(box,'Locations / countries','locations',group.locations);make(box,'Languages','languages',group.languages);
+    if(meta){make(box,'Conversion location','conversion',group.conversion,['Website','Messaging apps','Instant forms','App','Calls','Facebook Page','Instagram profile']);make(box,'Performance goal','goal',group.goal,['Maximize reach','Maximize impressions','Maximize link clicks','Maximize landing page views','Maximize conversions','Maximize messages','Maximize leads','Maximize app installs','Maximize video views']);make(box,'Dataset / Pixel ID (optional)','pixelId',group.pixelId);make(box,'Conversion event','event',group.event,['Not selected','Purchase','Lead','Complete registration','Add to cart','View content','Contact','Custom event']);make(box,'App ID (app promotion)','applicationId',group.applicationId);make(box,'Audience strategy','audienceType',group.audienceType,['Advantage+ audience','Original audience plan']);make(box,'Audience / interests','audience',group.audience,null,'textarea');make(box,'Custom audience IDs (optional)','customAudienceIds',group.customAudienceIds);make(box,'Placements','placements',group.placements,['Advantage+ placements','Facebook','Instagram','Manual placement plan']);make(box,'Manual placements (optional)','manualPlacements',group.manualPlacements,'', 'textarea');make(box,'Ad set budget (optional)','groupBudget',group.groupBudget,null,'number');make(box,'Cost / bid goal (optional)','bidAmount',group.bidAmount,null,'number');make(box,'Ad set start date','start',group.start,null,'date');make(box,'Start time (Lagos)','startTime',group.startTime,null,'time');make(box,'Ad set end date','end',group.end,null,'date');make(box,'End time (Lagos)','endTime',group.endTime,null,'time');make(box,'Attribution setting','attribution',group.attribution,['7-day click / 1-day view','7-day click','1-day click','1-day click / 1-day view'])}
+    else{make(box,'Keywords / search themes','keywords',group.keywords,null,'textarea');make(box,'Maximum CPC bid (optional)','bid',group.bid,null,'number');make(box,'Audience / targeting notes','audience',group.audience,null,'textarea')}
+    const ads=createEl('div');box.append(ads);for(const ad of group.ads?.length?group.ads:[{}])addAd(ads,ad);const button=createEl('button','','+ Add ad');button.type='button';button.onclick=()=>addAd(ads);box.append(button);groups.append(box)
+  }
+  for(const group of cfg.groups?.length?cfg.groups:[{}])addGroup(group);
+  const add=createEl('button','','+ Add '+groupLabel.toLowerCase());add.type='button';add.onclick=()=>addGroup();section.append(add);
+  const directFields=root=>Object.fromEntries([...root.querySelectorAll('[data-campaign-field]')].filter(input=>input.closest('[data-ad],[data-group],.campaign-section')===root).map(input=>[input.dataset.campaignField,input.value]));
+  return ()=>({...directFields(section),groups:[...groups.children].map(group=>({...directFields(group),ads:[...group.querySelectorAll('[data-ad]')].map(directFields)}))});
+}
+function syncPlatformNav(id,view) {
+  const summary=el('platform-menu').querySelector('summary'),name=platformName(id);summary.replaceChildren(brandIcon(id),createEl('span','',name));summary.lastElementChild.id='selected-platform-name';summary.title=name;summary.setAttribute('aria-label','Switch platform, currently '+name);updatePlatformStatuses();
+  for(const link of document.querySelectorAll('.desktop-nav [data-view-link],.mobile-nav [data-view-link]')){
+    const key=link.dataset.viewLink;
+    if(key!=='admin'){link.href=routeFor(id,key);link.querySelector('span').textContent=key==='posts'&&id!=='facebook'?platformLabel(key,platformDetails[id]):({home:'Home',create:'Create',calendar:'Calendar',posts:'Posts'}[key]);}
+    if(key===view)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+  }
+  for(const link of document.querySelectorAll('[data-platform]')){if(link.dataset.platform===id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}
+  for(const link of document.querySelectorAll('.brand[href^="#"]'))link.href=routeFor(id,'home');
+}
+const connectionMenuLink=createEl('a','','Connections');connectionMenuLink.href='#connections';el('platform-options').append(connectionMenuLink);
+for(const link of el('platform-options').querySelectorAll('[data-platform]'))link.setAttribute('aria-label',link.dataset.platform==='facebook'?'Facebook':platformDetails[link.dataset.platform].name);
+for(const link of el('platform-options').querySelectorAll('a'))link.addEventListener('click',()=>{el('platform-menu').open=false;editingPlan=null;platformFormDate='';platformMonth=new Date()});
+document.addEventListener('pointerdown',event=>{const menu=el('platform-menu');if(menu.open&&!menu.contains(event.target))menu.open=false;});
+document.addEventListener('keydown',event=>{const menu=el('platform-menu');if(event.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}});
+let ytData=null,ytLoading=false,ytReconnect=false;
+async function loadYoutube(){
+ if(ytLoading)return;ytLoading=true;try{ytData=await api('/api/youtube')}catch(e){ytData={status:'unavailable',message:e.message,posts:[]}}finally{ytLoading=false;updatePlatformStatuses();if(location.hash.startsWith('#platform-youtube/'))showScreen()}
+}
+function openScheduleEditor(container,post,channel,reload){
+ if(container.querySelector('.reschedule-form'))return;
+ const form=createEl('form','reschedule-form'),label=createEl('label','','New publication time (WAT)'),date=createEl('input'),save=createEl('button','primary','Save time'),cancel=createEl('button','','Cancel'),message=createEl('p','status');date.type='datetime-local';date.required=true;date.value=local(new Date(post.due));date.min=local(new Date(Date.now()+(channel==='youtube'?16:12)*60000));date.max=local(new Date(Date.now()+28*86400000));label.append(date);save.type='submit';cancel.type='button';cancel.onclick=()=>form.remove();form.append(label,save,cancel,message);container.append(form);date.focus();
+ form.onsubmit=async e=>{e.preventDefault();save.disabled=cancel.disabled=true;message.textContent='Checking the platform…';try{await api(channel==='youtube'?'/api/youtube':'/api/posts/'+post.id+'/reschedule',{method:'POST',body:JSON.stringify({action:'reschedule',id:post.id,at:date.value+'+01:00'})});await reload();}catch(e){message.textContent=e.message;save.disabled=cancel.disabled=false}};
+}
+function renderYoutube(root,view){
+ const connected=ytData?.status==='connected',name=ytData?.channel?.name||'YouTube',drafts=localPlans('youtube');
+ if(!ytData){root.append(createEl('p','hint','Checking YouTube…'));loadYoutube();return;}
+ if(view==='connect'||(view==='home'&&!connected)){
+  const card=platformPanel('YouTube connection',connected?'Connected':'Setup required');root.append(card.section);
+  if(connected&&!ytReconnect){card.body.append(createEl('h3','',name),createEl('p','hint','Offline access configured. Refresh tokens renew automatically when Google allows.'),platformLink('youtube','create','Create video','primary'));const reconnect=createEl('button','','Reconnect');reconnect.onclick=()=>{ytReconnect=true;renderPlatform('youtube','connect')};const disconnect=createEl('button','','Disconnect');disconnect.onclick=async()=>{if(!confirm('Disconnect YouTube from After Dark? Existing YouTube schedules remain.'))return;await api('/api/youtube',{method:'POST',body:JSON.stringify({action:'disconnect'})});ytData=null;loadYoutube()};card.body.append(reconnect,disconnect);return;}
+  const link=createEl('a','','Google Cloud Console');link.href='https://console.cloud.google.com/';link.target='_blank';link.rel='noopener';const guide=createEl('p','hint','Enable YouTube Data API v3, configure Google Auth Platform, and create a Web application OAuth client.');card.body.append(guide,link);
+  const redirect=metaField(card.body,'Authorized redirect URI','input',location.origin+'/api/youtube/callback');redirect.readOnly=true;
+  const form=createEl('form','platform-plan-form'),client=metaField(form,'OAuth client ID','input'),secret=metaField(form,'OAuth client secret','input','',null,'password');client.required=secret.required=true;secret.autocomplete='off';const go=createEl('button','primary','Connect YouTube');go.type='submit';const status=createEl('p','status',new URLSearchParams(location.search).get('youtube')==='failed'?'Google connection failed. Check setup and try again.':ytData.message||'');form.append(go,status);card.body.append(form);form.onsubmit=e=>{e.preventDefault();waAction(go,status,async()=>{const r=await api('/api/youtube',{method:'POST',body:JSON.stringify({action:'connect',clientId:client.value,clientSecret:secret.value})});secret.value='';location.assign(r.authorizationUrl)})};return;
+ }
+ if(view==='home'){
+  const hero=createEl('div','hero'),content=createEl('div');content.append(brandIcon('youtube'),createEl('h2','',name),platformLink('youtube','connect','● Connected','connection'));hero.append(content,platformLink('youtube','create','Create video','primary hero-action'));root.append(hero);const stats=createEl('div','metrics');for(const [label,n,destination] of [['Scheduled',(ytData.posts||[]).filter(p=>p.status==='scheduled').length,'calendar'],['Drafts',drafts.length,'posts'],['Published',(ytData.posts||[]).filter(p=>p.status==='published').length,'posts']]){const link=platformLink('youtube',destination,'','metric');link.append(createEl('strong','',String(n)),createEl('small','',label));stats.append(link)}root.append(stats,platformLink('youtube','calendar','Publishing calendar','button'),platformLink('youtube','posts','Video queue','button'));return;
+ }
+ if(view==='create'){
+  const d=drafts.find(x=>x.id===editingPlan),card=platformPanel('Video details',name),form=createEl('form','platform-plan-form'),title=metaField(form,'Video title','input',d?.title||''),caption=metaField(form,'Description','textarea',d?.caption||''),file=metaField(form,'Upload MP4 (up to 40 MB)','input','',null,'file'),preview=createEl('video','previewmedia'),status=createEl('p','status');let media=d?.media||'',busy=false;const id=d?.id||crypto.randomUUID();title.maxLength=100;title.required=true;caption.maxLength=5000;file.accept='video/mp4';preview.controls=true;preview.style.maxWidth='100%';preview.hidden=!media;if(media)preview.src=media;form.append(preview);
+  const audience=metaField(form,'Audience','select',d?.audience||'',[['','Select audience'],['no','Not made for kids'],['yes','Made for kids']]);const date=metaField(form,'Publication time (WAT)','input',d?.at?.slice(0,16)||local(new Date(Date.now()+3600000)),null,'datetime-local');
+  const draft=createEl('button','draftbtn','Save draft');draft.type='button';const schedule=createEl('button','primary','Upload & schedule');schedule.type='submit';const actions=createEl('div','formfooter');actions.append(draft,schedule);form.append(actions,status,createEl('p','hint','YouTube uploads privately and publishes at the selected time. Verify the schedule in YouTube Studio.'));card.body.append(form);root.append(card.section);
+  file.onchange=async()=>{const f=file.files?.[0];if(!f)return;busy=true;schedule.disabled=draft.disabled=true;status.textContent='Uploading…';try{const r=await api('/api/media',{method:'POST',headers:{'Content-Type':f.type},body:f});media=r.url;preview.src=media;preview.hidden=false;status.textContent='Video uploaded.'}catch(e){status.textContent=e.message}finally{busy=false;schedule.disabled=draft.disabled=false}};
+  draft.onclick=()=>{if(busy||!title.value.trim())return;savePlans('youtube',[{id,title:title.value,caption:caption.value,media,mediaKind:'video',audience:audience.value,at:date.value+'+01:00',format:'Video'},...drafts.filter(x=>x.id!==id)]);editingPlan=null;location.hash=routeFor('youtube','posts')};
+  form.onsubmit=e=>{e.preventDefault();if(!connected){status.textContent='Connect YouTube first.';return}if(!media||!audience.value||!date.value){status.textContent='Choose a video, audience and date.';return}if(!confirm('Schedule this video on '+name+' for '+date.value.replace('T',' ')+' WAT?'))return;waAction(schedule,status,async()=>{const r=await api('/api/youtube',{method:'POST',body:JSON.stringify({action:'schedule',confirmation:'SCHEDULE_YOUTUBE_VIDEO',id,title:title.value,caption:caption.value,media,at:date.value+'+01:00',madeForKids:audience.value==='yes'})});savePlans('youtube',drafts.filter(x=>x.id!==id));editingPlan=null;ytData=null;location.hash=routeFor('youtube','posts');loadYoutube()})};return;
+ }
+ const card=platformPanel('Video queue',name);root.append(card.section);card.body.append(platformLink('youtube','create','Create video','primary'));
+ for(const p of [...(ytData.posts||[]),...drafts.map(x=>({...x,status:'draft'}))]){const row=createEl('article','post'),info=createEl('div'),actions=createEl('div','queueactions');row.append(brandIcon('youtube','thumb'),info,actions);info.append(createEl('h3','',p.title||'Video'),createEl('small','',p.due?format(p.due):'Draft'));actions.append(createEl('span','badge',p.status));if(p.videoId){const link=createEl('a','','YouTube Studio');link.href='https://studio.youtube.com/video/'+p.videoId+'/edit';link.target='_blank';link.rel='noopener';info.append(link)}if(p.status==='scheduled'&&p.due>Date.now()){const reschedule=createEl('button','','Reschedule');reschedule.onclick=()=>openScheduleEditor(actions,p,'youtube',loadYoutube);actions.append(reschedule)}if(p.status==='draft'){const edit=createEl('button','','Edit');edit.onclick=()=>{editingPlan=p.id;location.hash=routeFor('youtube','create')};actions.append(edit)}if(p.status!=='sending'){const del=createEl('button','','Delete');del.onclick=async()=>{if(!confirm(p.status==='draft'?'Delete draft?':'Delete planner entry? The uploaded or scheduled video stays on YouTube.'))return;try{if(p.status==='draft'){savePlans('youtube',drafts.filter(x=>x.id!==p.id));renderPlatform('youtube','posts')}else{await api('/api/youtube',{method:'POST',body:JSON.stringify({action:'delete',id:p.id})});loadYoutube()}}catch(e){alert(e.message)}};actions.append(del)}card.body.append(row)}
+ if(!(ytData.posts||[]).length&&!drafts.length)card.body.append(createEl('p','empty','No videos yet.'));
+}
+function renderPlatform(id,view) {
+  if(id==='meta-ads')metaAdsSelection();
+  const p=platformDetails[id],localRows=localPlans(id),rows=id==='instagram'?[...igRows,...ownerDrafts.filter(d=>d.channel==='instagram').map(d=>({...d,at:'',serverDraft:true,format:'Photo post'})),...localRows]:id==='youtube'?[...(ytData?.posts||[]).map(p=>({...p,server:true,at:local(new Date(p.due))+'+01:00'})),...localRows]:localRows, root=el('platform-content'), ads=p.noun==='Campaign';
+  el('platform-title').textContent=platformLabel(view,p);
+  el('platform-description').textContent=p.name+' workspace';
+  el('platform-status').textContent=view==='home'?el('today').textContent:view==='calendar'?'Lagos time':'';
+  el('platform-status').className='date-chip';
+  el('platform-status').hidden=!['home','calendar'].includes(view);
+  const tools=el('platform-tools');
+  tools.replaceChildren(...p.extras.map(key=>{const a=platformLink(id,key,platformLabel(key,p));if(key===view)a.setAttribute('aria-current','page');return a}));
+  tools.hidden=!p.extras.length;
+  root.replaceChildren();
+  if(id==='meta-ads'){renderMetaClean(root,view);if(view==='connect'&&metaAdsConnected())root.append(createEl('p','hint',metaAdsData.expiresAt?'Token expires '+new Date(metaAdsData.expiresAt).toLocaleDateString('en-GB',{timeZone:'Africa/Lagos'}):'Token expiration has not been verified.'));return}
+  if(id==='youtube'&&view!=='calendar'){renderYoutube(root,view);return;}
+  if(id==='meta-ads'&&view==='connect'){renderMetaAdsConnection(root);return}
+  if(id==='meta-ads'&&['home','performance'].includes(view)){renderMetaAdsDashboard(root,view);return}
+  if(id==='meta-ads'&&metaAdsConnected())metaAdsSwitcher(root,view);
+  if(id==='instagram'&&view==='connect'){
+    const card=platformPanel('Instagram account','Instagram');card.body.append(platformChannel(p));root.append(card.section);
+    if(!igLoaded){card.body.append(createEl('p','hint','Checking connection…'));return;}
+    if(igConnected()&&!igReconnect){const actions=createEl('div','formfooter');const back=platformLink('instagram','create','Create post','primary');const reconnect=createEl('button','draftbtn','Reconnect');reconnect.type='button';reconnect.onclick=()=>{igReconnect=true;renderPlatform(id,view)};actions.append(reconnect,back);card.body.append(actions);return;}
+    const form=createEl('form','platform-plan-form');
+    const token=waInput(form,'Meta access token','password');token.required=true;token.autocomplete='off';
+    const button=createEl('button','primary','Verify and save');button.type='submit';const message=createEl('p','hint','Paste the token generated in Graph API Explorer.');message.setAttribute('role','status');
+    if(igData?.message&&!igConnected())message.textContent=igData.message;
+    form.append(button,message);card.body.append(form);
+    form.onsubmit=e=>{e.preventDefault();waAction(button,message,async()=>{igData=await api('/api/instagram',{method:'POST',body:JSON.stringify({token:token.value,tokenMode:mode.value})});igLoaded=true;igReconnect=false;updatePlatformStatuses();token.value='';location.hash=routeFor('instagram','create');})};return;
+  }
+  if(view==='home'){
+    const hero=createEl('div','hero');const content=createEl('div');
+    const tag=createEl('span','tag');tag.append(brandIcon(p.id),document.createTextNode(' '+p.name.toUpperCase()));content.append(tag,createEl('h2','',id==='instagram'?igName():id==='whatsapp'&&waData?.connected?waData.account.name:p.name),id==='instagram'?platformLink('instagram','connect',igStatus(),'connection'):createEl('p','connection',id==='whatsapp'&&waData?.connected?'● Connected':'Not connected'));
+    if(id==='meta-ads'){content.lastElementChild.replaceWith(platformLink(id,'connect',metaAdsConnected()?'● Connected':'Connect ad account','connection'))}hero.append(content,platformLink(id,'create','Create '+p.noun.toLowerCase(),'primary hero-action'));root.append(hero);
+    const metrics=createEl('div','metrics');
+    for(const [label,count,target,icon] of [[id==='instagram'?'Scheduled':'Planned',rows.filter(r=>r.at&&(!r.server||r.status==='queued')).length,'calendar','#scheduled-link .icon'],['Drafts',rows.filter(r=>!r.at).length,'posts','#attention-link .icon'],['Published',rows.filter(r=>r.status==='published').length,'posts','#home .metric:nth-child(3) .icon'],['Connected',id==='instagram'?(igConnected()?1:0):id==='meta-ads'?(metaAdsConnected()?1:0):id==='whatsapp'&&waData?.connected?1:0,['instagram','whatsapp','meta-ads'].includes(id)?'connect':'create','#home .metric:nth-child(4) .icon']]){
+      const metric=platformLink(id,target,'','metric');metric.append(platformIcon(icon),createEl('strong','',String(count)),createEl('small','',label));metrics.append(metric);
+    }
+    root.append(metrics);
+    const quick=createEl('div','quick-links');
+    quick.append(platformQuickLink(id,'calendar','Publishing calendar','Pick a date for your next '+p.noun.toLowerCase(),'#home .quick-link:first-child .icon:first-child'),platformQuickLink(id,'posts',ads?'Campaign queue':'Content queue','Review planned content and drafts','#home .quick-link:nth-child(2) .icon:first-child'));root.append(quick);
+  }else if(view==='create'){
+    const card=platformPanel(ads?'Campaign details':'Post details',p.name);const form=createEl('form','platform-plan-form');
+    const draft=rows.find(r=>r.id===editingPlan&&!r.server),formId=draft?.id||crypto.randomUUID(),draftDate=draft?.draftAt&&Number.isFinite(Date.parse(draft.draftAt))?local(new Date(draft.draftAt)):draft?.at||'';const field=(label,control)=>{const wrapper=createEl('label','');wrapper.append(createEl('span','',label),control);form.append(wrapper);return control};
+    form.append(createEl('span','label',ads?'Ad account':'Publish to'),platformChannel(p));
+    const format=createEl('select');for(const item of p.formats){const option=createEl('option','',item);option.value=item;if(id==='instagram'&&item!=='Photo post')option.disabled=true;format.append(option)}if(draft)format.value=draft.format;
+    field(ads?(id==='meta-ads'?'Campaign objective':'Campaign type'):'Format',format);
+    const title=createEl('input');title.type='text';title.value=draft?.title||'';title.placeholder=ads?'Campaign name':'Video title';if(ads||id==='youtube'){title.required=true;field(ads?'Campaign name':'Video title',title)}
+    const caption=createEl('textarea');caption.placeholder=ads?'Campaign notes (optional)':'Write your '+p.noun.toLowerCase()+' caption…';caption.value=draft?.caption||'';caption.required=!ads;field(ads?'Campaign notes':id==='youtube'?'Description':'Caption',caption);
+    const budget=createEl('input');budget.type='number';budget.min='0.01';budget.step='0.01';budget.value=draft?.budget||'';budget.placeholder='0.00';if(ads)field('Planned budget amount',budget);
+    const media=createEl('input');media.type='url';media.placeholder='Or paste a public HTTPS media link';media.value=draft?.media||'';
+    const uploadField=createEl('input');uploadField.type='file';uploadField.accept='image/jpeg,image/png,image/webp,video/mp4';uploadField.setAttribute('aria-label','Upload photo or video');
+    form.append(createEl('span','label','Photo or video'));const uploadLabel=createEl('label','upload'),uploadText=createEl('strong','','Drop your media here, or browse');uploadLabel.append(createEl('div','up','↥'),uploadText,createEl('span','','JPG, PNG, WebP · MP4'),uploadField);form.append(uploadLabel);
+    const mediarow=createEl('div','mediarow');media.setAttribute('aria-label','Public media URL');const clearMedia=createEl('button','','×');clearMedia.type='button';clearMedia.title='Remove media';mediarow.append(media,clearMedia);form.append(mediarow);
+    const date=createEl('input');date.type='date';date.value=draftDate.slice(0,10)||platformFormDate||today;
+    date.min=currentLagosDay();if(date.value<date.min)date.value=date.min;
+    const time=createEl('input');time.type='time';time.value=draftDate.slice(11,16)||local(new Date(Date.now()+3600000)).slice(11,16);
+    const dates=createEl('div','twocol');for(const [label,input] of [[ads?'Start date':'Publication date',date],['Time · Nigeria (WAT)',time]]){const wrap=createEl('label');wrap.append(createEl('span','',label),input);dates.append(wrap)}form.append(dates);
+    const endDate=createEl('input');endDate.type='date';endDate.value=draft?.endAt?.slice(0,10)||'';const endTime=createEl('input');endTime.type='time';endTime.value=draft?.endAt?.slice(11,16)||'23:59';
+    if(ads){const end=createEl('div','twocol');for(const [label,input] of [['End date (optional)',endDate],['End time · Lagos',endTime]]){const wrap=createEl('label');wrap.append(createEl('span','',label),input);end.append(wrap)}form.append(end)}
+    let selectedAd=null;
+    const readCampaign=ads?campaignFields(id,form,draft,ad=>{selectedAd=ad;updatePreview()}):()=>null;
+    const actions=createEl('div','formfooter');const save=createEl('button','draftbtn','Save draft');save.type='button';const plan=createEl('button','primary',id==='whatsapp'?'Plan manual Status':'Save to calendar');plan.type='submit';actions.append(save,plan);form.append(actions);
+    const message=createEl('p','');message.setAttribute('role','status');form.append(message);
+    const pv=platformPanel(ads?'Ad preview':'Post preview',p.name);const previewBox=createEl('div','preview platform-preview'),top=createEl('div','previewtop'),avatar=brandIcon(p.id,'avatar'),profile=createEl('span');profile.append(createEl('strong','',id==='instagram'?igName():p.name),createEl('small','','Draft preview'));top.append(avatar,profile);
+    const previewText=createEl('div','previewtext'),previewMedia=createEl('div','previewmedia'),foot=createEl('div','previewfoot');
+    for(const label of (id==='whatsapp'?['Status · 24 hours']:ads?['Sponsored · Preview']:id==='youtube'?['Like','Share','Subscribe']:['Like','Comment','Share']))foot.append(createEl('span','',label));
+    previewBox.append(top,previewText,previewMedia,foot);pv.body.append(previewBox,createEl('p','hint','Approximate preview. The platform may format your content differently.'));
+    let selectedKind=draft?.mediaKind||'',instagramSource=null;
+    const ratioChoice=createEl('select'),fitChoice=createEl('select');
+    if(id==='instagram'){
+      caption.maxLength=2200;uploadField.accept='image/*';uploadField.setAttribute('aria-label','Upload Instagram photo');
+      uploadLabel.lastElementChild.previousElementSibling.textContent='Any photo size · automatically converted to JPG';
+      for(const [value,label] of [['auto','Auto · keep supported proportions'],['4:5','Portrait · 4:5'],['1:1','Square · 1:1'],['1.91:1','Landscape · 1.91:1']]){const option=createEl('option','',label);option.value=value;ratioChoice.append(option)}
+      for(const [value,label] of [['crop','Crop to fit'],['fit','Fit full photo (add borders)']]){const option=createEl('option','',label);option.value=value;fitChoice.append(option)}
+      const adjustments=createEl('div','twocol');for(const [label,input] of [['Image size',ratioChoice],['Framing',fitChoice]]){const wrap=createEl('label');wrap.append(createEl('span','',label),input);adjustments.append(wrap)}form.insertBefore(adjustments,mediarow);
+      form.insertBefore(createEl('p','hint','Photos are resized and converted to an Instagram-ready JPEG. Preview the crop before scheduling.'),mediarow);
+    }
+    async function prepareInstagramPhoto(file){
+      if(file.size>50*1024*1024)throw Error('Choose a photo smaller than 50 MB.');
+      const source=URL.createObjectURL(file),image=new Image();
+      try{image.src=source;await image.decode();const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)throw Error('Invalid photo.');
+        const original=w/h,ratio=ratioChoice.value==='auto'?Math.min(1.91,Math.max(.8,original)):ratioChoice.value==='4:5'?.8:ratioChoice.value==='1:1'?1:1.91;
+        const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=Math.max(Math.ceil(1080/1.91),Math.min(1350,Math.round(1080/ratio)));
+        const context=canvas.getContext('2d',{alpha:false});context.fillStyle='#ffffff';context.fillRect(0,0,canvas.width,canvas.height);
+        const scale=(fitChoice.value==='fit'?Math.min:Math.max)(canvas.width/w,canvas.height/h),dw=w*scale,dh=h*scale;
+        context.drawImage(image,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));if(!blob||blob.type!=='image/jpeg'||blob.size>8*1024*1024)throw Error('Could not prepare this photo. Try a smaller image.');
+        return {blob,width:canvas.width,height:canvas.height};
+      }finally{URL.revokeObjectURL(source)}
+    }
+    function updatePreview(){const ad=selectedAd?.isConnected?selectedAd:form.querySelector('[data-ad]');const adField=key=>ad?.querySelector('[data-campaign-field="'+key+'"]')?.value||'';const headline=ads?(adField('headline')||adField('headline1')||title.value):title.value;const copy=ads?(adField('text')||adField('description1')||caption.value):caption.value;previewText.textContent=(headline?headline+'\n':'')+(copy||'Your next '+p.noun.toLowerCase()+' takes shape here.');previewMedia.replaceChildren();let url;try{url=new URL((ads&&adField('media'))||media.value);if(url.protocol!=='https:')url=null}catch{}if(url){const video=selectedKind==='video'||/\.mp4($|[?#])/i.test(url.href);const node=createEl(video?'video':'img');if(video){node.controls=true;node.preload='metadata'}else node.alt='Media preview';node.src=url.href;previewMedia.append(node)}else previewMedia.append(createEl('div','placeholder','Your photo or video preview'))}
+    caption.oninput=title.oninput=updatePreview;if(ads)form.addEventListener('input',event=>{if(event.target.dataset.campaignField)updatePreview()});media.onchange=()=>{selectedKind='';instagramSource=null;uploadField.value='';updatePreview()};clearMedia.onclick=()=>{media.value='';selectedKind='';instagramSource=null;uploadField.value='';uploadText.textContent='Drop your media here, or browse';updatePreview()};
+    async function uploadPhoto(file){uploadField.disabled=save.disabled=plan.disabled=ratioChoice.disabled=fitChoice.disabled=media.disabled=clearMedia.disabled=true;message.textContent=id==='instagram'?'Preparing Instagram photo…':'Uploading…';try{const prepared=id==='instagram'?await prepareInstagramPhoto(file):null,body=prepared?.blob||file;const result=await api('/api/media'+(prepared?'?instagram=1':''),{method:'POST',headers:{'Content-Type':body.type},body});media.value=result.url;selectedKind=result.mediaKind;uploadText.textContent=prepared?`${prepared.width} × ${prepared.height} · Instagram ready`:file.name+' · Uploaded';updatePreview();message.textContent=prepared?'Photo ready.':'Media uploaded.'}catch(error){media.value='';selectedKind='';updatePreview();message.textContent=error.message||'Unable to prepare this image. Try another file.'}finally{uploadField.disabled=save.disabled=plan.disabled=ratioChoice.disabled=fitChoice.disabled=media.disabled=clearMedia.disabled=false}}
+    uploadField.onchange=async()=>{const file=uploadField.files?.[0];if(!file)return;if(id==='instagram')instagramSource=file;await uploadPhoto(file)};
+    ratioChoice.onchange=fitChoice.onchange=()=>{if(instagramSource)uploadPhoto(instagramSource)};
+    if(id==='instagram'){
+      uploadLabel.ondragover=e=>e.preventDefault();uploadLabel.ondrop=async e=>{e.preventDefault();if(uploadField.disabled)return;const file=e.dataTransfer.files?.[0];if(file){instagramSource=file;await uploadPhoto(file)}};
+      const importPhoto=createEl('button','draftbtn','Prepare image from link');importPhoto.type='button';form.insertBefore(importPhoto,dates);
+      importPhoto.onclick=async()=>{try{const url=new URL(media.value);if(url.protocol!=='https:')throw Error();importPhoto.disabled=true;plan.disabled=save.disabled=uploadField.disabled=media.disabled=true;message.textContent='Preparing image…';const response=await fetch(url.href,{credentials:'omit'});if(!response.ok)throw Error();const file=await response.blob();instagramSource=file;await uploadPhoto(file)}catch{message.textContent='This link cannot be converted. Download the photo and upload it here.'}finally{importPhoto.disabled=plan.disabled=save.disabled=uploadField.disabled=media.disabled=false}};
+    }
+    const persist=async planned=>{if(!form.reportValidity())return;if(planned&&(!date.value||!time.value||Date.parse(date.value+'T'+time.value+'+01:00')<=Date.now())){message.textContent='Choose a future date and time.';return}
+      if(ads&&endDate.value&&date.value&&endDate.value+'T'+endTime.value<=date.value+'T'+time.value){message.textContent='End date must be after the start date.';return}
+      if(id==='meta-ads'&&!metaAccountId){message.textContent='Connect and select an ad account before saving.';return}
+      const record={id:formId,format:format.value,title:title.value,caption:caption.value,media:media.value,mediaKind:selectedKind,budget:budget.value,at:planned?date.value+'T'+time.value+'+01:00':'',endAt:ads&&endDate.value?endDate.value+'T'+endTime.value+'+01:00':'',campaign:readCampaign(),created:Date.now(),...(id==='meta-ads'?{adAccountId:metaAccountId,businessId:metaPortfolio}:{})};
+      if(id==='instagram'&&planned){if(!igConnected()){message.textContent='Connect Instagram first.';return}if(format.value!=='Photo post'){message.textContent='Only photo posts can be scheduled now.';return}await waAction(plan,message,async()=>{await api('/api/posts',{method:'POST',body:JSON.stringify({caption:record.caption,at:record.at,channels:['instagram'],media:record.media,mediaKind:'image',requestKey:record.id})});if(draft?.serverDraft){try{await removeOwnerDraft(draft.id)}catch{}}savePlans(id,localRows.filter(r=>r.id!==record.id));editingPlan=null;platformFormDate='';await Promise.all([loadIgQueue(),loadOwnerDrafts()]);location.hash=routeFor(id,'posts')});return;}
+      if(id==='instagram'&&!planned){await waAction(save,message,async()=>{await writeOwnerDraft({channel:id,caption:record.caption,mediaUrl:record.media,mediaKind:record.mediaKind||'image',draftAt:date.value+'T'+time.value+'+01:00',...(draft?.serverDraft?{id:draft.id}:{})});savePlans(id,localRows.filter(r=>r.id!==record.id));editingPlan=null;platformFormDate='';await loadOwnerDrafts();location.hash=routeFor(id,'posts')});return;}
+      if(!savePlans(id,[record,...localRows.filter(r=>r.id!==record.id)])){message.textContent='Unable to save on this device.';return}
+      editingPlan=null;platformFormDate='';location.hash=routeFor(id,planned?'calendar':'posts');
+    };save.onclick=()=>persist(false);form.onsubmit=e=>{e.preventDefault();persist(true)};
+    if(id==='instagram'){plan.textContent='Schedule post';media.placeholder='Public JPEG link (already Instagram-ready)';}card.body.append(form,createEl('p','hint',id==='whatsapp'?'Status posting remains manual.':id==='instagram'?'Photo posts · hourly delivery.':ads?'Planning only. No campaign will be activated or charged.':'Publishing unlocks after account connection.'));const grid=createEl('div','compose-grid');grid.append(card.section,pv.section);root.append(grid);updatePreview();
+  }else if(view==='posts'){
+    if(id==='instagram'){
+      const action=platformLink(id,'create','New post','primary');el('platform-status').replaceChildren(action);el('platform-status').className='';el('platform-status').hidden=false;
+      const card=platformPanel('Instagram posts','Instagram'),groups=platformDayGroups(rows);if(igDelivery?.overdue)card.body.append(createEl('p','hint',igDelivery.overdue+' overdue • '+(igDelivery.runnerStale?'Delivery runner has not checked recently.':'Waiting for the next delivery check.')));if(igDelivery?.quota)card.body.append(createEl('p','hint','API quota: '+igDelivery.quota.used+' / '+igDelivery.quota.limit+' in the rolling window.'));for(const [day,items] of groups){const group=platformDayGroup(day,items,day===(groups.has(currentLagosDay())?currentLagosDay():groups.keys().next().value));for(const row of items){const item=createEl('article','post'),details=createEl('div'),actions=createEl('div','queueactions'),image=row.media?createEl('img','thumb'):brandIcon('instagram','thumb');if(row.media){image.src=row.media;image.alt='';image.loading='lazy'}details.append(createEl('h3','',row.caption||'Photo post'),createEl('small','',row.at?format(Date.parse(row.at))+' · Instagram':'Draft'));if(row.status==='review'&&row.result)details.append(createEl('p','hint',row.result));actions.append(createEl('span','badge',row.server?({queued:row.due<=Date.now()?'Overdue':'Queued',sending:'Publishing',published:'Published',review:'Needs review',preparing:'Preparing'}[row.status]||row.status):row.at?'Planned':'Draft'));if(!row.server){const b=createEl('button','','Edit');b.onclick=()=>{editingPlan=row.id;location.hash=routeFor(id,'create')};const remove=createEl('button','','Delete');remove.onclick=async()=>{if(!confirm('Delete this draft?'))return;try{if(row.serverDraft)await removeOwnerDraft(row.id);else savePlans(id,localRows.filter(r=>r.id!==row.id));await loadOwnerDrafts();renderPlatform(id,'posts')}catch(e){alert(e.message)}};actions.append(b,remove)}else if(['queued','review','published','archived'].includes(row.status)){const b=createEl('button','','Delete');b.onclick=async()=>{if(!confirm(row.status==='queued'?'Cancel and delete this scheduled Instagram post?':'Delete the planner entry? Any published Instagram post stays on Instagram.'))return;try{await api('/api/posts/'+row.id,{method:'DELETE'});await loadIgQueue()}catch(e){alert(e.message)}};actions.append(b)}item.append(image,details,actions);group.append(item)}card.body.append(group)}if(!rows.length)card.body.append(createEl('p','empty',igQueueLoaded?'No posts yet.':'Loading posts…'));root.append(card.section);return;
+    }
+    const action=platformLink(id,'create','New '+p.noun.toLowerCase(),'primary');action.prepend(platformIcon('#posts .primary .icon'));el('platform-status').replaceChildren(action);el('platform-status').className='';el('platform-status').hidden=false;
+    const card=createEl('section','panel queue'),head=createEl('div','panelhead');head.append(createEl('h2','',p.noun==='Campaign'?'Campaign queue':'Post queue'));const filters=createEl('div','tabs');for(const [key,label] of [['all','All posts'],['planned','Planned'],['draft','Drafts']]){const button=createEl('button',key==='all'?'active':'',label);button.type='button';button.dataset.localFilter=key;filters.append(button)}head.append(filters);
+    const list=createEl('div','postlist');const renderQueue=filter=>{list.replaceChildren();const selected=rows.filter(row=>filter==='all'||(filter==='planned'?Boolean(row.at):!row.at)).sort((a,b)=>(a.at||'').localeCompare(b.at||''));const groups=new Map();for(const row of selected){const day=row.at?row.at.slice(0,10):'Drafts';if(!groups.has(day))groups.set(day,[]);groups.get(day).push(row)}
+      for(const [day,items] of groups){const group=platformDayGroup(day,items,day===(groups.has(currentLagosDay())?currentLagosDay():groups.keys().next().value));for(const row of items){const item=createEl('article','post'),details=createEl('div'),actions=createEl('div','queueactions'),button=createEl('button','','Edit');const image=row.media&&row.mediaKind!=='video'&&!/\.mp4($|[?#])/i.test(row.media)&&/^https:\/\//i.test(row.media)?createEl('img','thumb'):createEl('span','thumb',row.mediaKind==='video'?'▷':'☷');if(image.tagName==='IMG'){image.src=row.media;image.alt='';image.loading='lazy'}details.append(createEl('h3','',row.title||row.caption||row.format),createEl('small','',row.at?format(Date.parse(row.at))+' · '+p.name:p.name+' · Draft'));actions.append(createEl('span','badge',row.at?'Planned':'Draft'),button);button.onclick=()=>{editingPlan=row.id;location.hash=routeFor(id,'create')};const remove=createEl('button','',ads?(row.at?'Cancel':'Delete'):'Delete');remove.onclick=()=>{if(!confirm('Remove this entry from the planner?'))return;savePlans(id,localRows.filter(r=>r.id!==row.id));renderPlatform(id,'posts')};actions.append(remove);item.append(image,details,actions);group.append(item)}list.append(group)}if(!selected.length)list.append(createEl('div','empty','No '+(filter==='planned'?'planned content':filter==='draft'?'drafts':'posts')+' to show.'))};
+    for(const b of filters.children)b.onclick=()=>{for(const other of filters.children)other.classList.toggle('active',other===b);renderQueue(b.dataset.localFilter)};card.append(head,createEl('p','queue-note','Planned content and drafts · not published.'),list);root.append(card);renderQueue('all');
+  }else if(view==='calendar'){
+    const card=createEl('section','panel');const inner=createEl('div','calendar');const header=createEl('div','calheader');const prev=createEl('button','','‹'),next=createEl('button','','›');
+    const year=platformMonth.getFullYear(),month=platformMonth.getMonth();const buttons=createEl('div');buttons.append(prev,document.createTextNode(' '),next);header.append(createEl('strong','',platformMonth.toLocaleDateString('en',{month:'long',year:'numeric'})),buttons);
+    prev.setAttribute('aria-label','Previous month');next.setAttribute('aria-label','Next month');
+    prev.onclick=()=>{platformMonth=new Date(year,month-1,1);renderPlatform(id,view)};next.onclick=()=>{platformMonth=new Date(year,month+1,1);renderPlatform(id,view)};
+    const weekdays=createEl('div','days');for(const d of ['M','T','W','T','F','S','S'])weekdays.append(createEl('span','',d));
+    const grid=createEl('div','dates');for(let i=0;i<(new Date(year,month,1).getDay()+6)%7;i++)grid.append(createEl('span'));
+    const marks=new Set([...(id==='meta-ads'?[]:calendarDays[id]||[]),...localCalendarDays(id),...rows.filter(r=>r.at&&(!r.server||r.everScheduled||['queued','sending','published','scheduled'].includes(r.status))).map(r=>r.at.slice(0,10))]);
+    for(let day=1;day<=new Date(year,month+1,0).getDate();day++){const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');grid.append(calendarDayButton(day,key,marks.has(key),false,()=>{platformFormDate=key;editingPlan=null;location.hash=routeFor(id,'create')}))}
+    inner.append(header,weekdays,grid,createEl('p','hint','✓ '+(id==='instagram'?'Scheduled day':'Planned day')));card.append(inner);root.append(card);
+  }else if(id==='whatsapp'&&['connect','settings','inbox','contacts'].includes(view)){renderWaView(view,root)}
+  else {const card=platformPanel('Performance',p.name);card.body.append(createEl('p','empty','No campaign results yet.'));root.append(card.section)}
+}
+
+function showScreen(moveFocus = false) {
+  const requested = location.hash.slice(1);
+  const [candidate,requestedView='home'] = requested.startsWith('platform-') ? requested.slice(9).split('/') : [];
+  const platformId = Object.hasOwn(platformDetails,candidate) ? candidate : '';
+  document.body.classList.toggle('platform-mode',Boolean(platformId));
+  if (platformId) {
+    const p=platformDetails[platformId],view=['home','create','calendar','posts',...p.extras,...(['whatsapp','instagram','youtube'].includes(platformId)?['connect']:platformId==='meta-ads'?['connect','billing']:[])].includes(requestedView)?requestedView:'home';
+    ownerPlatform=platformId;
+    for (const screen of screens) screen.hidden = screen.id !== 'platform';
+    syncPlatformNav(platformId,view);
+    renderPlatform(platformId,view);
+    if(platformId==='whatsapp'&&!waLoaded&&!waLoading)loadWa();
+    if(platformId==='instagram'&&!igLoaded&&!igLoading)loadIg();
+    if(platformId==='instagram'&&!igQueueLoaded&&!igQueueLoading)loadIgQueue();
+    if(platformId==='meta-ads'&&!metaAdsLoaded&&!metaAdsLoading)loadMetaAds();
+    if(platformId==='youtube'&&!ytData&&!ytLoading)loadYoutube();
+    el('current-view').textContent = p.name+' · '+platformLabel(view,p);
+    if (moveFocus) {window.scrollTo(0,0);el('platform-title').tabIndex=-1;el('platform-title').focus({preventScroll:true});}
+    return;
+  }
+  const view = Object.hasOwn(viewNames, requested) ? requested : 'home';
+  const isAdmin = view === 'admin' || view.startsWith('admin-');
+  document.body.classList.toggle('platform-mode',isAdmin||view==='connections');
+  if(!isAdmin&&view!=='connections') ownerPlatform='facebook';
+  syncPlatformNav(ownerPlatform,isAdmin?'admin':view);
+  const screenId = isAdmin ? 'admin' : view;
+  for (const screen of screens) screen.hidden = screen.id !== screenId;
+  syncAdminScreen(view, isAdmin);
+  for (const link of viewLinks) {
+    const target = link.closest('.admin-nav') ? view : screenId;
+    if (link.dataset.viewLink === target) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  el('current-view').textContent = viewNames[view];
+  if (moveFocus) {
+    window.scrollTo(0, 0);
+    const heading = el(view + '-title') ?? el(screenId).querySelector('h1');
+    heading.tabIndex = -1;
+    heading.focus({preventScroll:true});
+  }
+}
+window.addEventListener('hashchange', () => {showScreen(true);if(location.hash==='#posts'||location.hash==='#platform-instagram/posts')loadOwnerDrafts()});
+const planNames = {free:'Free', go:'Go', plus:'Plus', pro:'Pro'};
+const adminPanels = {'admin':'admin-settings-panel', 'admin-users':'admin-users-panel', 'admin-feedback':'admin-feedback-panel', 'admin-waitlist':'admin-waitlist-panel'};
+const adminDialog = el('admin-dialog');
+const adminForm = el('admin-form');
+const saveButton = el('admin-save');
+let adminData, adminLoading, adminEdit, adminOpener;
+
+function adminStatus(value, error = false) {
+  const status = el('admin-status');
+  status.textContent = value;
+  status.classList.toggle('error', error);
+}
+
+function syncAdminScreen(view, isAdmin) {
+  if (!isAdmin) return;
+  for (const panel of document.querySelectorAll('[data-admin-panel]')) {
+    panel.hidden = panel.id !== adminPanels[view];
+  }
+  if (!adminData || ['admin-users', 'admin-waitlist'].includes(view)) loadAdmin().catch(() => {});
+}
+
+function loadAdmin() {
+  if (adminLoading) return adminLoading;
+  adminStatus('Loading…');
+  el('refresh-waitlist').disabled = true;
+  adminLoading = api('/api/admin').then(data => {
+    adminData = data;
+    renderAdmin();
+    adminStatus('');
+  }).catch(error => {
+    adminStatus(error.message, true);
+    const retry = adminButton('Retry', () => loadAdmin().catch(() => {}));
+    el('admin-status').append(' ', retry);
+    throw error;
+  }).finally(() => {
+    adminLoading = null;
+    el('refresh-waitlist').disabled = false;
+  });
+  return adminLoading;
+}
+el('refresh-waitlist').addEventListener('click', () => loadAdmin().catch(() => {}));
+
+function adminButton(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', () => action(button));
+  return button;
+}
+
+function adminRow(title, details, button, planLabel) {
+  const row = document.createElement('div');
+  row.className = 'admin-row';
+  const copy = document.createElement('div');
+  const name = document.createElement('strong');
+  name.textContent = title;
+  copy.append(name);
+  if (details) {
+    const description = document.createElement('small');
+    description.textContent = details;
+    copy.append(description);
+  }
+  if (planLabel) {
+    const plan = document.createElement('small');
+    plan.className = 'member-plan';
+    plan.textContent = planLabel;
+    copy.append(plan);
+  }
+  row.append(copy);
+  if (button) row.append(button);
+  return row;
+}
+
+function adminList(id, rows, empty) {
+  const list = el(id);
+  list.replaceChildren(...rows);
+  if (rows.length) return;
+  const note = document.createElement('p');
+  note.className = 'admin-empty';
+  note.textContent = empty;
+  list.append(note);
+}
+
+function displayPrice(amount, currency) {
+  return new Intl.NumberFormat('en', {style:'currency', currency, currencyDisplay:'code'}).format(amount / 100);
+}
+
+function adminDisplayDate(date) {
+  return new Intl.DateTimeFormat('en-GB', {dateStyle:'long', timeZone:'Africa/Lagos'})
+    .format(new Date(date.length === 10 ? date + 'T12:00:00Z' : date));
+}
+
+function renderAdmin() {
+  const {plans, promotion, freeDays, waitlist, grants, feedback} = adminData.state;
+  function memberRow(entry, index, waitlistView) {
+    const {plan, planSource, dailyLimit, used} = adminData.allowances[index];
+    const usage = dailyLimit === null ? used + ' used · Limit unset' : used.toLocaleString('en') + '/' + dailyLimit.toLocaleString('en') + ' used today';
+    const status = waitlistView ? (entry.accountId ? 'Joined ' : 'Added ') + adminDisplayDate(entry.joinedAt) : 'Waitlisted';
+    const details = [entry.name ? entry.email : '', status, usage].filter(Boolean).join(' · ');
+    const button = adminButton('Set access', opener => openAdminEditor('grant', entry.email, opener));
+    button.setAttribute('aria-label', 'Set access for ' + (entry.name || entry.email));
+    return adminRow(entry.name || entry.email, details, button, planNames[plan] + (planSource === 'subscription' ? ' · Paid' : ''));
+  }
+  adminList('admin-plans', Object.entries(plans).map(([key, plan]) => {
+    const prices = Object.entries(plan.prices).filter(([, amount]) => amount !== null)
+      .map(([currency, amount]) => displayPrice(amount, currency)).join(' · ');
+    const details = [plan.limit === null ? 'Limit unset' : plan.limit.toLocaleString('en') + ' posts/day', prices || 'Price unset'];
+    const edit = adminButton('Edit', button => openAdminEditor('plan', key, button));
+    edit.setAttribute('aria-label', 'Edit ' + planNames[key] + ' plan');
+    return adminRow(planNames[key], details.join(' · '), edit);
+  }), '');
+  const promotionDetails = el('admin-promotion');
+  promotionDetails.replaceChildren();
+  if (promotion) promotionDetails.append(adminRow(promotion.name, promotion.kind + ' · ' + promotion.details));
+  else adminList('admin-promotion', [], 'No promotion scheduled.');
+  adminList('admin-free-days', freeDays.map(date => {
+    const remove = adminButton('Remove', button => openAdminEditor('remove-free-day', date, button));
+    return adminRow(adminDisplayDate(date), '', remove);
+  }), 'No free access days scheduled.');
+  adminList('admin-users-list', [
+    adminRow('Toretto Saviour', 'Owner · Super Premium'),
+    ...waitlist.map((entry, index) => entry.accountId ? memberRow(entry, index, false) : null).filter(Boolean),
+  ], '');
+  adminList('admin-grants', grants.map(grant => {
+    const detail = planNames[grant.plan] + ' · ' + (grant.limit === null ? 'Plan default limit' : grant.limit.toLocaleString('en') + ' posts per day');
+    return adminRow(grant.email, detail, adminButton('Edit access', button => openAdminEditor('grant', grant.email, button)));
+  }), 'No complimentary access has been granted.');
+  el('waitlist-count').textContent = waitlist.length + (waitlist.length === 1 ? ' person' : ' people');
+  el('waitlist-count').hidden = false;
+  adminList('admin-waitlist-list', waitlist.map((entry, index) => memberRow(entry, index, true)), 'The waitlist is empty.');
+  el('feedback-count').textContent = feedback.filter(item => !item.read).length + ' unread';
+  adminList('admin-feedback-list', feedback.map(item => adminRow(item.subject, item.read ? 'Reviewed' : 'Unread',
+    adminButton('Open', button => openAdminEditor('read-feedback', item.id, button))
+  )), 'No feedback yet.');
+  for (const button of document.querySelectorAll('[data-edit]')) button.disabled = false;
+}
+
+function dialogField(config) {
+  const {name, label, value, options, ...attributes} = config;
+  const title = document.createElement('label');
+  title.textContent = label;
+  title.htmlFor = 'editor-' + name;
+  const input = document.createElement(options ? 'select' : 'input');
+  input.id = title.htmlFor;
+  input.name = name;
+  if (options) {
+    for (const [key, text] of Object.entries(options)) input.append(new Option(text, key));
+  }
+  for (const [key, setting] of Object.entries(attributes)) {
+    if (setting !== false) input.setAttribute(key, setting === true ? '' : setting);
+  }
+  input.value = value ?? '';
+  el('admin-dialog-fields').append(title, input);
+}
+
+function dialogNote(text) {
+  const note = document.createElement('p');
+  note.className = 'hint';
+  note.textContent = text;
+  el('admin-dialog-fields').append(note);
+}
+
+function openAdminEditor(action, key, opener) {
+  if (!adminData) return;
+  const {state, revision} = adminData;
+  adminEdit = {action, key, revision};
+  adminOpener = opener;
+  saveButton.textContent = 'Save';
+  el('admin-dialog-error').textContent = '';
+  el('admin-dialog-fields').replaceChildren();
+  const title = el('admin-dialog-title');
+  const limitField = (limit, required = false) => dialogField({
+    name:'limit', label:'Posts per day', type:'number', min:0, max:9999999, step:1, inputmode:'numeric',
+    value:limit, required, placeholder:required ? '' : 'Optional',
+  });
+
+  switch (action) {
+    case 'plan': {
+      const plan = state.plans[key];
+      title.textContent = 'Edit ' + planNames[key] + ' plan';
+      limitField(plan.limit, key === 'free');
+      if (key === 'free') dialogNote('The Free plan has no charge.');
+      else {
+        for (const [currency, amount] of Object.entries(plan.prices)) dialogField({
+          name:currency.toLowerCase(), label:'Monthly price in ' + currency, type:'number', min:0, max:99999999.99,
+          step:'0.01', inputmode:'decimal', value:amount === null ? '' : (amount / 100).toFixed(2),
+        });
+      }
+      break;
+    }
+    case 'promotion': {
+      const promo = state.promotion;
+      title.textContent = 'Edit promotion';
+      dialogField({name:'enabled', label:'Promotion status', options:{on:'Enabled', off:'Disabled'}, value:promo ? 'on' : 'off'});
+      dialogField({name:'kind', label:'Type', options:{Discount:'Discount', Bonus:'Bonus', Combo:'Combo'}, value:promo?.kind ?? 'Discount'});
+      dialogField({name:'name', label:'Promotion name', maxlength:80, value:promo?.name});
+      dialogField({name:'details', label:'Details', maxlength:240, value:promo?.details});
+      const togglePromotion = () => {
+        const enabled = adminForm.elements.enabled.value === 'on';
+        for (const name of ['kind','name','details']) {
+          adminForm.elements[name].disabled = !enabled;
+          adminForm.elements[name].required = enabled;
+        }
+      };
+      adminForm.elements.enabled.onchange = togglePromotion;
+      togglePromotion();
+      break;
+    }
+    case 'free-day':
+      title.textContent = 'Schedule a free access day';
+      dialogField({name:'date', label:'Date in Lagos time', type:'date', min:local(new Date()).slice(0,10), required:true});
+      break;
+    case 'remove-free-day':
+      title.textContent = 'Remove free access day';
+      dialogNote('Remove ' + adminDisplayDate(key) + ' from the schedule?');
+      saveButton.textContent = 'Remove date';
+      break;
+    case 'grant': {
+      const grant = state.grants.find(item => item.email === key);
+      title.textContent = grant ? 'Edit complimentary access' : 'Grant complimentary access';
+      const index = state.waitlist.findIndex(entry => entry.email === key);
+      if (key) dialogNote('Current plan · ' + planNames[adminData.allowances[index]?.plan ?? grant?.plan ?? 'free']);
+      dialogField({name:'email', label:'Email address', type:'email', maxlength:254, value:key, readonly:Boolean(key), required:true});
+      const options = {go:'Go', plus:'Plus', pro:'Pro'};
+      if (grant) options.remove = 'Remove access grant';
+      dialogField({name:'plan', label:'Complimentary plan', options, value:grant?.plan ?? 'pro'});
+      limitField(grant?.limit);
+      dialogNote('Leave the daily limit blank to use the plan’s default.');
+      break;
+    }
+    case 'read-feedback': {
+      const item = state.feedback.find(entry => entry.id === key);
+      title.textContent = item.subject;
+      dialogNote(item.message);
+      saveButton.textContent = 'Mark as reviewed';
+      break;
+    }
+  }
+
+  if (!adminDialog.open) adminDialog.showModal();
+  (el('admin-dialog-fields').querySelector('input, select') ?? el('admin-dialog-cancel')).focus();
+}
+
+function dismissAdminEditor() {
+  if (!saveButton.disabled) adminDialog.close();
+}
+el('admin-dialog-close').onclick = dismissAdminEditor;
+el('admin-dialog-cancel').onclick = dismissAdminEditor;
+adminDialog.addEventListener('cancel', event => {
+  if (saveButton.disabled) event.preventDefault();
+});
+adminDialog.addEventListener('close', () => {
+  if (adminOpener?.isConnected) adminOpener.focus();
+  else el('admin').querySelector('.admin-nav a[aria-current="page"]')?.focus();
+});
+for (const button of document.querySelectorAll('[data-edit]')) {
+  button.onclick = () => openAdminEditor(button.dataset.edit, undefined, button);
+}
+
+adminForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const edit = adminEdit;
+  if (!edit || saveButton.disabled) return;
+  const fields = Object.fromEntries(new FormData(adminForm));
+  const action = edit.action === 'grant' && fields.plan === 'remove' ? 'revoke-grant' : edit.action;
+  if (action === 'plan') fields.plan = edit.key;
+  if (action === 'remove-free-day') fields.date = edit.key;
+  if (action === 'read-feedback') fields.id = edit.key;
+  const buttonLabel = saveButton.textContent;
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving…';
+  el('admin-dialog-error').textContent = '';
+  try {
+    adminData = await api('/api/admin', {method:'POST', body:JSON.stringify({action, fields, revision:edit.revision})});
+    renderAdmin();
+    adminDialog.close();
+    adminStatus('Changes saved.');
+  } catch (error) {
+    if (error.status === 409) {
+      adminData = null;
+      await loadAdmin().catch(() => {});
+      el('admin-dialog-error').textContent = 'A newer edit was saved. Cancel and reopen this form to review it.';
+      return;
+    }
+    el('admin-dialog-error').textContent = error.message;
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = buttonLabel;
+  }
+});
+
+showScreen();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;el('install').classList.remove('hidden')});el('install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;el('install').classList.add('hidden')}};if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});Object.keys(platformDetails).forEach(id=>localPlans(id));loadIg();loadYoutube();loadOwnerDrafts();refresh().catch(e=>{el('notice').textContent=e.message;el('notice').classList.remove('hidden');el('connectionpill').textContent='Facebook status unavailable'});setInterval(()=>{if(!document.hidden){Object.keys(platformDetails).forEach(id=>localPlans(id));loadOwnerDrafts();refresh().catch(()=>{});if(location.hash.startsWith('#platform-instagram/'))loadIgQueue();if(location.hash.startsWith('#platform-youtube/'))loadYoutube()}},300000);
+</script></body></html>
