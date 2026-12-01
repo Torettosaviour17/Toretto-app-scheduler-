@@ -19,6 +19,15 @@ export function queue(file) {
       } catch(e) {db.exec('ROLLBACK'); throw e;}
     },
     list:()=>db.prepare('SELECT * FROM posts ORDER BY due,id').all(),
+    countTextOnly:()=>db.prepare("SELECT COUNT(*) AS count FROM posts WHERE status='queued' AND (media IS NULL OR trim(media)='')").get().count,
+    cancelAllTextOnly:()=>{
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result=db.prepare("UPDATE posts SET status='cancelled' WHERE status='queued' AND (media IS NULL OR trim(media)='')").run();
+        db.exec('COMMIT');
+        return result.changes;
+      } catch(e) {db.exec('ROLLBACK');throw e;}
+    },
     cancel:id=>db.prepare("UPDATE posts SET status='cancelled' WHERE id=? AND status='queued'").run(id).changes,
     claim:now=>db.prepare("UPDATE posts SET status='sending' WHERE id=(SELECT id FROM posts WHERE status='queued' AND due<=? ORDER BY due,id LIMIT 1) RETURNING *").get(now),
     finish:(id,status,result)=>db.prepare("UPDATE posts SET status=?,result=? WHERE id=? AND status='sending'").run(status,result,id),
