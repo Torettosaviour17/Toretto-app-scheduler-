@@ -22,6 +22,8 @@ http.createServer(async(req,res)=>{
   if(req.method==='GET' && req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(readFileSync(new URL('./index.html',import.meta.url)));return;}
   if(!timingSafeEqual(hash(req.headers.authorization||''),owner))return reply(401,{error:'Enter your scheduler key'});
   try{
+    if(req.method==='GET' && req.url==='/api/posts/text-only-count')return reply(200,{count:q.countTextOnly()});
+    if(req.method==='POST' && req.url==='/api/posts/cancel-text-only')return reply(200,{cancelled:q.cancelAllTextOnly(),remaining:q.countTextOnly()});
     if(req.method==='GET' && req.url==='/api/posts')return reply(200,{posts:q.list(),configured:['facebook','instagram','x'].filter(x=>configured(x))});
     if(req.method==='POST' && req.url==='/api/posts'){
       let body='';for await(const chunk of req){body+=chunk;if(body.length>300000)return reply(413,{error:'Request too large'});}
