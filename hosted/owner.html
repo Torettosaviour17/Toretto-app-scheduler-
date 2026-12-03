@@ -217,6 +217,21 @@ textarea { min-height: 113px; resize: vertical; }
 .post:last-child { border-bottom: 0; }
 .post h3 { font-size: 14px; overflow-wrap: anywhere; }
 .thumb { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--surface); }
+.media-preview-trigger{position:relative;width:48px;height:48px;padding:0;overflow:hidden;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:zoom-in}
+.media-preview-trigger img,.media-preview-trigger video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.media-preview-trigger .media-play{position:absolute;inset:auto 3px 3px auto;background:#000b;color:white;border-radius:5px;padding:2px 5px;font-size:13px;line-height:1.2;pointer-events:none}
+.media-preview-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#queue-media-dialog{width:min(860px,calc(100% - 20px));max-height:calc(100dvh - 20px);margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;color:var(--text);background:var(--panel);box-shadow:0 20px 80px #000a;overflow:auto}
+#queue-media-dialog::backdrop{background:#07090ddd}
+.queue-media-header{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.queue-media-header h2{font-size:16px;margin:0;overflow-wrap:anywhere}
+.queue-media-header button{flex:none;font-size:22px;min-width:44px;min-height:44px;padding:4px}
+.queue-media-stage{display:grid;place-items:center;background:#080a0e;min-height:120px}
+.queue-media-stage img,.queue-media-stage video{display:block;max-width:100%;max-height:70dvh;width:auto;height:auto;object-fit:contain}
+.queue-media-footer{padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px;overflow-wrap:anywhere}
+.queue-media-footer p{margin:0;flex:1;min-width:120px;color:var(--muted)}
+.queue-media-footer a{color:var(--accent)}
+@media(max-width:600px){.media-preview-trigger{width:40px;height:40px}#queue-media-dialog{width:calc(100% - 12px);max-height:calc(100dvh - 12px);border-radius:12px}.queue-media-stage img,.queue-media-stage video{max-height:65dvh}}
 .queueactions { align-items: center; }
 .queueactions button, .badge { padding: 8px 10px; font-size: 14px; }
 .reschedule-form { display:flex; flex-wrap:wrap; gap:8px; width:100%; padding:12px 0; }
@@ -456,16 +471,42 @@ function postElement(tag, text, className) {
   return el;
 }
 
+function queueMediaSource(post){
+ if(typeof post.media!=='string'||!post.media)return '';
+ try{const url=new URL(post.media,location.origin);return !url.username&&!url.password&&(url.protocol==='https:'||url.origin===location.origin&&url.protocol==='http:')?url.href:'';}catch{return '';}
+}
+function queueMediaIsVideo(post){return post.mediaKind==='video'||post.channel==='youtube'||Boolean(post.videoId)||/\.mp4(?:[?#]|$)/i.test(post.media||'');}
+function openQueueMedia(post,platform,trigger){
+ const source=queueMediaSource(post),isVideo=queueMediaIsVideo(post),studio=/^[A-Za-z0-9_-]{11}$/.test(post.videoId||'')?'https://studio.youtube.com/video/'+post.videoId+'/edit':'';
+ if(!source&&!studio)return;
+ let dialog=el('queue-media-dialog');
+ if(!dialog){dialog=document.createElement('dialog');dialog.id='queue-media-dialog';dialog.setAttribute('aria-labelledby','queue-media-title');document.body.append(dialog);}
+ if(dialog.open)dialog.close();
+ const head=postElement('div','','queue-media-header'),title=postElement('h2',post.title||(isVideo?'Video preview':'Image preview'));title.id='queue-media-title';const close=postElement('button','×');close.type='button';close.setAttribute('aria-label','Close media preview');head.append(title,close);
+ const stage=postElement('div','','queue-media-stage'),footer=postElement('div','','queue-media-footer'),status=postElement('p',platform+(post.due?' · '+format(post.due)+' WAT':''));status.setAttribute('role','status');footer.append(status);
+ const link=(url,label)=>{const a=postElement('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';footer.append(a)};
+ if(source)link(source,'Open original');if(studio)link(studio,'YouTube Studio');
+ let media=null;
+ if(source){media=document.createElement(isVideo?'video':'img');if(isVideo){media.controls=true;media.playsInline=true;media.preload='metadata';}else{media.alt=post.title||'Scheduled image';}media.onerror=()=>{status.textContent='Preview unavailable. Open the original or check the platform.';};media.src=source;stage.append(media);}
+ else stage.append(postElement('p','Original video is unavailable. Open YouTube Studio to view it.'));
+ dialog.replaceChildren(head,stage,footer);
+ close.onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ dialog.onclose=()=>{if(media?.tagName==='VIDEO'){media.pause();media.removeAttribute('src');media.load();}dialog.replaceChildren();if(trigger?.isConnected)trigger.focus()};
+ dialog.showModal();close.focus();
+}
+function queueMediaThumbnail(post,platform){
+ const source=queueMediaSource(post),video=queueMediaIsVideo(post),youtubeId=/^[A-Za-z0-9_-]{11}$/.test(post.videoId||'')?post.videoId:'';
+ if(!source&&!youtubeId)return postElement('span','☷','thumb');
+ const button=postElement('button','','media-preview-trigger');button.type='button';button.setAttribute('aria-label',video?'Play video preview':'View image preview');button.title=video?'Play video':'View image';
+ const fallback=()=>{const icon=postElement('span',video?'▶':'▧');icon.setAttribute('aria-hidden','true');button.replaceChildren(icon)};
+ if(youtubeId||!video){const img=postElement('img','');img.src=youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/mqdefault.jpg':source;img.alt='';img.loading='lazy';img.onerror=fallback;button.append(img);if(video)button.append(postElement('span','▶','media-play'));}
+ else{const still=document.createElement('video');still.src=source.split('#')[0]+'#t=0.1';still.muted=true;still.playsInline=true;still.preload='metadata';still.setAttribute('aria-hidden','true');still.onerror=fallback;button.append(still,postElement('span','▶','media-play'));}
+ button.onclick=()=>openQueueMedia(post,platform,button);return button;
+}
+
 function renderQueuePost(post, now) {
   const article = postElement('article', '', 'post');
-  const media = post.media && post.mediaKind !== 'video'
-    ? postElement('img', '', 'thumb')
-    : postElement('span', post.mediaKind === 'video' ? '▷' : '☷', 'thumb');
-  if (media.tagName === 'IMG') {
-    media.src = post.media;
-    media.alt = '';
-    media.loading = 'lazy';
-  }
+  const media = queueMediaThumbnail(post,'Facebook');
   const body = document.createElement('div');
   body.append(postElement('h3', post.caption || 'Media post'), postElement('small', format(post.due) + ' · Facebook'));
   if (post.permalink) {
@@ -507,7 +548,7 @@ function renderQueuePost(post, now) {
   article.append(media, body, actions);
   return article;
 }
-function renderFacebookDraft(draft){const article=postElement('article','','post'),image=draft.media&&draft.mediaKind!=='video'?postElement('img','','thumb'):postElement('span','☷','thumb');if(image.tagName==='IMG'){image.src=draft.media;image.alt='';image.loading='lazy'}const body=postElement('div','');body.append(postElement('h3',draft.caption||'Media draft'),postElement('small','Facebook · Draft'));const actions=postElement('div','','queueactions'),edit=postElement('button','Edit'),remove=postElement('button','Delete');edit.onclick=()=>{fbDraftId=draft.id;el('caption').value=draft.caption||'';el('media').value=draft.media||'';mediaKind=draft.mediaKind||'image';if(draft.draftAt&&Date.parse(draft.draftAt)>Date.now()){const at=local(new Date(draft.draftAt));el('date').value=at.slice(0,10);el('time').value=at.slice(11)}else initialTime();preview();location.hash='create'};remove.onclick=async()=>{if(!confirm('Delete this draft?'))return;try{await removeOwnerDraft(draft.id);if(fbDraftId===draft.id)fbDraftId=null;await loadOwnerDrafts()}catch(e){el('queue-message').textContent=e.message}};actions.append(edit,remove);article.append(image,body,actions);return article}
+function renderFacebookDraft(draft){const article=postElement('article','','post'),image=queueMediaThumbnail(draft,'Facebook');const body=postElement('div','');body.append(postElement('h3',draft.caption||'Media draft'),postElement('small','Facebook · Draft'));const actions=postElement('div','','queueactions'),edit=postElement('button','Edit'),remove=postElement('button','Delete');edit.onclick=()=>{fbDraftId=draft.id;el('caption').value=draft.caption||'';el('media').value=draft.media||'';mediaKind=draft.mediaKind||'image';if(draft.draftAt&&Date.parse(draft.draftAt)>Date.now()){const at=local(new Date(draft.draftAt));el('date').value=at.slice(0,10);el('time').value=at.slice(11)}else initialTime();preview();location.hash='create'};remove.onclick=async()=>{if(!confirm('Delete this draft?'))return;try{await removeOwnerDraft(draft.id);if(fbDraftId===draft.id)fbDraftId=null;await loadOwnerDrafts()}catch(e){el('queue-message').textContent=e.message}};actions.append(edit,remove);article.append(image,body,actions);return article}
 
 function render() {
   const list = el('list');
@@ -792,8 +833,7 @@ function renderYoutube(root,view){
  head.append(createEl('h2','','Video queue'),filters);
  const now=Date.now(),videos=ytData.posts||[];
  function renderVideo(p){
-  const row=createEl('article','post'),info=createEl('div'),actions=createEl('div','queueactions'),media=p.videoId?createEl('img','thumb'):brandIcon('youtube','thumb');
-  if(p.videoId){media.src='https://i.ytimg.com/vi/'+p.videoId+'/mqdefault.jpg';media.alt='';media.loading='lazy';media.onerror=()=>media.replaceWith(brandIcon('youtube','thumb'));}
+  const row=createEl('article','post'),info=createEl('div'),actions=createEl('div','queueactions'),media=queueMediaThumbnail({...p,channel:'youtube'},'YouTube');
   row.append(media,info,actions);info.append(createEl('h3','',p.title||'Video'),createEl('small','',p.due?format(p.due)+' · YouTube':'YouTube · Draft'));
   const attention=p.status==='review'||p.status==='scheduled'&&p.due<=now;
   actions.append(createEl('span',attention?'badge review':'badge',attention?'Needs attention':({scheduled:'Scheduled on YouTube',published:'Published',sending:'Uploading…',draft:'Draft'}[p.status]||p.status)));
@@ -927,12 +967,12 @@ function renderPlatform(id,view) {
   }else if(view==='posts'){
     if(id==='instagram'){
       const action=platformLink(id,'create','New post','primary');el('platform-status').replaceChildren(action);el('platform-status').className='';el('platform-status').hidden=false;
-      const card=platformPanel('Instagram posts','Instagram'),groups=platformDayGroups(rows);if(igDelivery?.overdue)card.body.append(createEl('p','hint',igDelivery.overdue+' overdue • '+(igDelivery.runnerStale?'Delivery runner has not checked recently.':'Waiting for the next delivery check.')));if(igDelivery?.quota)card.body.append(createEl('p','hint','API quota: '+igDelivery.quota.used+' / '+igDelivery.quota.limit+' in the rolling window.'));for(const [day,items] of groups){const group=platformDayGroup(day,items,day===(groups.has(currentLagosDay())?currentLagosDay():groups.keys().next().value));for(const row of items){const item=createEl('article','post'),details=createEl('div'),actions=createEl('div','queueactions'),image=row.media?createEl('img','thumb'):brandIcon('instagram','thumb');if(row.media){image.src=row.media;image.alt='';image.loading='lazy'}details.append(createEl('h3','',row.caption||'Photo post'),createEl('small','',row.at?format(Date.parse(row.at))+' · Instagram':'Draft'));if(row.status==='review'&&row.result)details.append(createEl('p','hint',row.result));actions.append(createEl('span','badge',row.server?({queued:row.due<=Date.now()?'Overdue':'Queued',sending:'Publishing',published:'Published',review:'Needs review',preparing:'Preparing'}[row.status]||row.status):row.at?'Planned':'Draft'));if(!row.server){const b=createEl('button','','Edit');b.onclick=()=>{editingPlan=row.id;location.hash=routeFor(id,'create')};const remove=createEl('button','','Delete');remove.onclick=async()=>{if(!confirm('Delete this draft?'))return;try{if(row.serverDraft)await removeOwnerDraft(row.id);else savePlans(id,localRows.filter(r=>r.id!==row.id));await loadOwnerDrafts();renderPlatform(id,'posts')}catch(e){alert(e.message)}};actions.append(b,remove)}else if(['queued','review','published','archived'].includes(row.status)){const b=createEl('button','','Delete');b.onclick=async()=>{if(!confirm(row.status==='queued'?'Cancel and delete this scheduled Instagram post?':'Delete the planner entry? Any published Instagram post stays on Instagram.'))return;try{await api('/api/posts/'+row.id,{method:'DELETE'});await loadIgQueue()}catch(e){alert(e.message)}};actions.append(b)}item.append(image,details,actions);group.append(item)}card.body.append(group)}if(!rows.length)card.body.append(createEl('p','empty',igQueueLoaded?'No posts yet.':'Loading posts…'));root.append(card.section);return;
+      const card=platformPanel('Instagram posts','Instagram'),groups=platformDayGroups(rows);if(igDelivery?.overdue)card.body.append(createEl('p','hint',igDelivery.overdue+' overdue • '+(igDelivery.runnerStale?'Delivery runner has not checked recently.':'Waiting for the next delivery check.')));if(igDelivery?.quota)card.body.append(createEl('p','hint','API quota: '+igDelivery.quota.used+' / '+igDelivery.quota.limit+' in the rolling window.'));for(const [day,items] of groups){const group=platformDayGroup(day,items,day===(groups.has(currentLagosDay())?currentLagosDay():groups.keys().next().value));for(const row of items){const item=createEl('article','post'),details=createEl('div'),actions=createEl('div','queueactions'),image=queueMediaThumbnail(row,'Instagram');details.append(createEl('h3','',row.caption||'Photo post'),createEl('small','',row.at?format(Date.parse(row.at))+' · Instagram':'Draft'));if(row.status==='review'&&row.result)details.append(createEl('p','hint',row.result));actions.append(createEl('span','badge',row.server?({queued:row.due<=Date.now()?'Overdue':'Queued',sending:'Publishing',published:'Published',review:'Needs review',preparing:'Preparing'}[row.status]||row.status):row.at?'Planned':'Draft'));if(!row.server){const b=createEl('button','','Edit');b.onclick=()=>{editingPlan=row.id;location.hash=routeFor(id,'create')};const remove=createEl('button','','Delete');remove.onclick=async()=>{if(!confirm('Delete this draft?'))return;try{if(row.serverDraft)await removeOwnerDraft(row.id);else savePlans(id,localRows.filter(r=>r.id!==row.id));await loadOwnerDrafts();renderPlatform(id,'posts')}catch(e){alert(e.message)}};actions.append(b,remove)}else if(['queued','review','published','archived'].includes(row.status)){const b=createEl('button','','Delete');b.onclick=async()=>{if(!confirm(row.status==='queued'?'Cancel and delete this scheduled Instagram post?':'Delete the planner entry? Any published Instagram post stays on Instagram.'))return;try{await api('/api/posts/'+row.id,{method:'DELETE'});await loadIgQueue()}catch(e){alert(e.message)}};actions.append(b)}item.append(image,details,actions);group.append(item)}card.body.append(group)}if(!rows.length)card.body.append(createEl('p','empty',igQueueLoaded?'No posts yet.':'Loading posts…'));root.append(card.section);return;
     }
     const action=platformLink(id,'create','New '+p.noun.toLowerCase(),'primary');action.prepend(platformIcon('#posts .primary .icon'));el('platform-status').replaceChildren(action);el('platform-status').className='';el('platform-status').hidden=false;
     const card=createEl('section','panel queue'),head=createEl('div','panelhead');head.append(createEl('h2','',p.noun==='Campaign'?'Campaign queue':'Post queue'));const filters=createEl('div','tabs');for(const [key,label] of [['all','All posts'],['planned','Planned'],['draft','Drafts']]){const button=createEl('button',key==='all'?'active':'',label);button.type='button';button.dataset.localFilter=key;filters.append(button)}head.append(filters);
     const list=createEl('div','postlist');const renderQueue=filter=>{list.replaceChildren();const selected=rows.filter(row=>filter==='all'||(filter==='planned'?Boolean(row.at):!row.at)).sort((a,b)=>(a.at||'').localeCompare(b.at||''));const groups=new Map();for(const row of selected){const day=row.at?row.at.slice(0,10):'Drafts';if(!groups.has(day))groups.set(day,[]);groups.get(day).push(row)}
-      for(const [day,items] of groups){const group=platformDayGroup(day,items,day===(groups.has(currentLagosDay())?currentLagosDay():groups.keys().next().value));for(const row of items){const item=createEl('article','post'),details=createEl('div'),actions=createEl('div','queueactions'),button=createEl('button','','Edit');const image=row.media&&row.mediaKind!=='video'&&!/\.mp4($|[?#])/i.test(row.media)&&/^https:\/\//i.test(row.media)?createEl('img','thumb'):createEl('span','thumb',row.mediaKind==='video'?'▷':'☷');if(image.tagName==='IMG'){image.src=row.media;image.alt='';image.loading='lazy'}details.append(createEl('h3','',row.title||row.caption||row.format),createEl('small','',row.at?format(Date.parse(row.at))+' · '+p.name:p.name+' · Draft'));actions.append(createEl('span','badge',row.at?'Planned':'Draft'),button);button.onclick=()=>{editingPlan=row.id;location.hash=routeFor(id,'create')};const remove=createEl('button','',ads?(row.at?'Cancel':'Delete'):'Delete');remove.onclick=()=>{if(!confirm('Remove this entry from the planner?'))return;savePlans(id,localRows.filter(r=>r.id!==row.id));renderPlatform(id,'posts')};actions.append(remove);item.append(image,details,actions);group.append(item)}list.append(group)}if(!selected.length)list.append(createEl('div','empty','No '+(filter==='planned'?'planned content':filter==='draft'?'drafts':'posts')+' to show.'))};
+      for(const [day,items] of groups){const group=platformDayGroup(day,items,day===(groups.has(currentLagosDay())?currentLagosDay():groups.keys().next().value));for(const row of items){const item=createEl('article','post'),details=createEl('div'),actions=createEl('div','queueactions'),button=createEl('button','','Edit');const image=queueMediaThumbnail(row,p.name);details.append(createEl('h3','',row.title||row.caption||row.format),createEl('small','',row.at?format(Date.parse(row.at))+' · '+p.name:p.name+' · Draft'));actions.append(createEl('span','badge',row.at?'Planned':'Draft'),button);button.onclick=()=>{editingPlan=row.id;location.hash=routeFor(id,'create')};const remove=createEl('button','',ads?(row.at?'Cancel':'Delete'):'Delete');remove.onclick=()=>{if(!confirm('Remove this entry from the planner?'))return;savePlans(id,localRows.filter(r=>r.id!==row.id));renderPlatform(id,'posts')};actions.append(remove);item.append(image,details,actions);group.append(item)}list.append(group)}if(!selected.length)list.append(createEl('div','empty','No '+(filter==='planned'?'planned content':filter==='draft'?'drafts':'posts')+' to show.'))};
     for(const b of filters.children)b.onclick=()=>{for(const other of filters.children)other.classList.toggle('active',other===b);renderQueue(b.dataset.localFilter)};card.append(head,createEl('p','queue-note','Planned content and drafts · not published.'),list);root.append(card);renderQueue('all');
   }else if(view==='calendar'){
     const card=createEl('section','panel');const inner=createEl('div','calendar');const header=createEl('div','calheader');const prev=createEl('button','','‹'),next=createEl('button','','›');
