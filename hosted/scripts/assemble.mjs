@@ -20,7 +20,7 @@ const assets = Object.fromEntries(
     },
   ])
 );
-const modules = ['pwa', 'publish', 'facebook', 'audit', 'visibility', 'retention', 'admin', 'customer', 'chatgpt', 'mcp', 'whatsapp', 'meta-campaign', 'meta-auth', 'youtube', 'app'];
+const modules = ['pwa', 'publish', 'facebook', 'audit', 'visibility', 'retention', 'admin', 'customer', 'chatgpt', 'mcp', 'whatsapp', 'meta-campaign', 'meta-auth', 'youtube', 'x', 'app'];
 const declarations = [
   'const VIDEO_ASSETS=' + JSON.stringify(Object.fromEntries(fs.readdirSync('assets/videos').filter(f=>f.endsWith('.mp4')).map(f=>['/videos/'+f,fs.readFileSync('assets/videos/'+f).toString('base64')]))) + ';',
   'const CAMPAIGN_ASSETS=' + JSON.stringify(Object.fromEntries(fs.readdirSync('assets/campaign-20261126').filter(f=>/^0[1-5]\.jpg$/.test(f)).map(f=>['/campaign/2026-11-26/'+f,fs.readFileSync('assets/campaign-20261126/'+f).toString('base64')]))) + ';',
