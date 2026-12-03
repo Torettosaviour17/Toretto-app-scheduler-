@@ -35,5 +35,5 @@ el('refresh').onclick=load;
 el('authorize').onclick=()=>{if(!state?.entitled){el('upgrade').showModal();return;}el('permissions').open=true;el('permissions').scrollIntoView({block:'nearest',behavior:'smooth'});};
 el('close-upgrade').onclick=()=>el('upgrade').close();
 el('form').onsubmit=async event=>{event.preventDefault();el('save').disabled=true;el('error').hidden=true;try{render(await api({action:'authorize',scopes:[...root.querySelectorAll('input[name=scope]:checked')].map(input=>input.value)}));el('permissions').open=false;}catch(error){showError(error);}finally{el('save').disabled=false;}};
-el('disconnect').onclick=async()=>{if(!confirm('Revoke ChatGPT access to After Dark?'))return;el('disconnect').disabled=true;try{render(await api({action:'disconnect'}));el('permissions').open=false;}catch(error){showError(error);}finally{el('disconnect').disabled=false;}};
+el('disconnect').onclick=async()=>{if(!await window.afterDarkDialog.confirm('Revoke ChatGPT access to After Dark?'))return;el('disconnect').disabled=true;try{render(await api({action:'disconnect'}));el('permissions').open=false;}catch(error){showError(error);}finally{el('disconnect').disabled=false;}};
 load();window.addEventListener('hashchange',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});})();
