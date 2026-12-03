@@ -199,6 +199,7 @@ async function handle(request,env){
   if(path==='/api/whatsapp')return owner?waOwnerRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/instagram')return owner&&(!request.headers.has('Origin')||request.headers.get('Origin')===url.origin)?igOwnerRoute(request,env):json({error:'Owner sign-in required'},403);
   if(path==='/api/customer/youtube'||path==='/api/customer/youtube/callback')return customerYouTubeRoute(request,env,url,customerIdentity(request));
+  if(path==='/api/owner/x'||path==='/api/owner/x/callback')return owner?xOwnerRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/youtube'||path==='/api/youtube/callback')return owner?youtubeRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/meta-ads')return owner&&(!request.headers.has('Origin')||request.headers.get('Origin')===url.origin)?metaAdsRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/meta-ads/drafts')return owner&&(!request.headers.has('Origin')||request.headers.get('Origin')===url.origin)?metaDraftsRoute(request,env,url):json({error:'Owner sign-in required'},403);
@@ -375,11 +376,11 @@ async function handle(request,env){
 
   if(request.method==='POST' && path==='/api/tick'){
     if(request.headers.get('X-Scheduler-Run')!=='due')return json({error:'Run header required'},400);
-    const eligible=(await snapshot(env)).rows.some(p=>p.status==='queued'&&p.due<=Date.now()&&configured(p.channel,providerEnv(p.channel)));
+    const eligible=(await snapshot(env)).rows.some(p=>p.status==='queued'&&p.due<=Date.now()&&(p.channel==='x'||configured(p.channel,providerEnv(p.channel))));
     if(!eligible)return json({processed:0});
     const p=await change(env,rows=>{const job=rows.filter(x=>x.status==='queued'&&x.due<=Date.now()&&configured(x.channel,providerEnv(x.channel))).sort((a,b)=>a.due-b.due)[0];if(job)job.status='sending';return job});
     if(!p)return json({processed:0});
-    let status,result;try{result=await publish(p,providerEnv(p.channel));if(!result)throw Error('Missing platform receipt');status='published';}catch(e){status='review';result=e.message;}
+    let status,result;try{result=p.channel==='x'?await xPublish(env,p):await publish(p,providerEnv(p.channel));if(!result)throw Error('Missing platform receipt');status='published';}catch(e){status='review';result=e.message;}
     await change(env,rows=>{Object.assign(rows.find(x=>x.id===p.id),{status,result})});return json({processed:1,status});
   }
   return json({error:'Unknown endpoint'},404);
