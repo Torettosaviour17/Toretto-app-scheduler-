@@ -26,6 +26,7 @@ const declarations = [
   'const CAMPAIGN_ASSETS=' + JSON.stringify(Object.fromEntries(fs.readdirSync('assets/campaign-20261126').filter(f=>/^0[1-5]\.jpg$/.test(f)).map(f=>['/campaign/2026-11-26/'+f,fs.readFileSync('assets/campaign-20261126/'+f).toString('base64')]))) + ';',
   'const BRAND_ASSETS=' + JSON.stringify(brandAssets) + ';',
   'const CONNECTIONS_PAGE=' + JSON.stringify(fs.readFileSync('assets/connections.html','utf8').replace('<!-- CONNECTION_PANEL -->',fs.readFileSync('assets/connection-panel.html','utf8'))) + ';',
+  'const SUPPORT_PAGE=' + JSON.stringify(fs.readFileSync('assets/support.html','utf8')) + ';',
   'const LAUNCH_PRICES=' + JSON.stringify(JSON.parse(fs.readFileSync('customer/launch-prices.json', 'utf8'))) + ';',
   'const PAGE=' + JSON.stringify(fs.readFileSync('owner.html', 'utf8').replace('<!-- CONNECTION_PANEL -->',fs.readFileSync('assets/connection-panel.html','utf8'))) + ';',
   'const CUSTOMER_PAGE=' + JSON.stringify(fs.readFileSync(path.join(customerRoot, 'index.html'), 'utf8')) + ';',
