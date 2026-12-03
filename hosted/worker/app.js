@@ -128,6 +128,7 @@ async function handle(request,env){
   if(path==='/webhooks/whatsapp')return waWebhook(request,env,url);
   if(path==='/mcp')return mcpRoute(request,env);
   if(request.method==='GET'&&['/privacy','/data-deletion'].includes(path))return new Response(path==='/privacy'?PRIVACY_PAGE:DELETION_PAGE,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public,max-age=300'}});
+  if(request.method==='GET'&&path==='/support')return new Response(SUPPORT_PAGE,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public,max-age=300','X-Content-Type-Options':'nosniff'}});
   if(['GET','HEAD'].includes(request.method)&&path.startsWith('/media/')){
     if(!/^\/media\/[a-f0-9-]+\.(png|jpg|webp|mp4)$/.test(path))return json({error:'Not found'},404);
     if(path.endsWith('.mp4')&&(request.headers.has('Range')||request.method==='HEAD')){
