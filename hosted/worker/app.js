@@ -198,6 +198,7 @@ async function handle(request,env){
   if(path==='/api/drafts')return owner?ownerDraftRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/whatsapp')return owner?waOwnerRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/instagram')return owner&&(!request.headers.has('Origin')||request.headers.get('Origin')===url.origin)?igOwnerRoute(request,env):json({error:'Owner sign-in required'},403);
+  if(path==='/api/customer/youtube'||path==='/api/customer/youtube/callback')return customerYouTubeRoute(request,env,url,customerIdentity(request));
   if(path==='/api/youtube'||path==='/api/youtube/callback')return owner?youtubeRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/meta-ads')return owner&&(!request.headers.has('Origin')||request.headers.get('Origin')===url.origin)?metaAdsRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/meta-ads/drafts')return owner&&(!request.headers.has('Origin')||request.headers.get('Origin')===url.origin)?metaDraftsRoute(request,env,url):json({error:'Owner sign-in required'},403);
