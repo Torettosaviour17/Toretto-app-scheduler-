@@ -749,6 +749,15 @@ for(const link of el('platform-options').querySelectorAll('a'))link.addEventList
 document.addEventListener('pointerdown',event=>{const menu=el('platform-menu');if(menu.open&&!menu.contains(event.target))menu.open=false;});
 document.addEventListener('keydown',event=>{const menu=el('platform-menu');if(event.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}});
 let ytData=null,ytLoading=false,ytReconnect=false;
+let ytFilter='all',ytLastFilter=null;
+const ytOpenDays=new Set();
+function youtubeQueueGroups(posts,filter,now=Date.now()){
+ const rows=posts.filter(p=>Number.isFinite(p.due)&&!['archived','dismissed','cancelled'].includes(p.status)&&(filter==='all'||(filter==='scheduled'?p.status==='scheduled'&&p.due>now:filter==='review'?p.status==='review'||p.status==='scheduled'&&p.due<=now:p.status===filter)));
+ rows.sort((a,b)=>filter==='scheduled'?a.due-b.due:b.due-a.due);
+ const groups=new Map();
+ for(const p of rows){const day=local(new Date(p.due)).slice(0,10);if(!groups.has(day))groups.set(day,[]);groups.get(day).push(p);}
+ return groups;
+}
 async function loadYoutube(){
  if(ytLoading)return;ytLoading=true;try{ytData=await api('/api/youtube')}catch(e){ytData={status:'unavailable',message:e.message,posts:[]}}finally{ytLoading=false;updatePlatformStatuses();if(location.hash.startsWith('#platform-youtube/'))showScreen()}
 }
@@ -772,19 +781,43 @@ function renderYoutube(root,view){
  }
  if(view==='create'){
   const d=drafts.find(x=>x.id===editingPlan),card=platformPanel('Video details',name),form=createEl('form','platform-plan-form'),title=metaField(form,'Video title','input',d?.title||''),caption=metaField(form,'Description','textarea',d?.caption||''),file=metaField(form,'Upload MP4 (up to 40 MB)','input','',null,'file'),preview=createEl('video','previewmedia'),status=createEl('p','status');let media=d?.media||'',busy=false;const id=d?.id||crypto.randomUUID();title.maxLength=100;title.required=true;caption.maxLength=5000;file.accept='video/mp4';preview.controls=true;preview.style.maxWidth='100%';preview.hidden=!media;if(media)preview.src=media;form.append(preview);
-  const audience=metaField(form,'Audience','select',d?.audience||'',[['','Select audience'],['no','Not made for kids'],['yes','Made for kids']]);const date=metaField(form,'Publication time (WAT)','input',d?.at?.slice(0,16)||local(new Date(Date.now()+3600000)),null,'datetime-local');
+  const audience=metaField(form,'Audience','select',d?.audience||'',[['','Select audience'],['no','Not made for kids'],['yes','Made for kids']]);const defaultTime=local(new Date(Date.now()+3600000)),selectedDate=platformFormDate?platformFormDate+'T'+defaultTime.slice(11):defaultTime;const date=metaField(form,'Publication time (WAT)','input',d?.at&&Number.isFinite(Date.parse(d.at))?local(new Date(d.at)):selectedDate,null,'datetime-local');date.min=local(new Date(Date.now()+16*60000));date.max=local(new Date(Date.now()+28*86400000));if(date.value<date.min)date.value=date.min;platformFormDate='';
   const draft=createEl('button','draftbtn','Save draft');draft.type='button';const schedule=createEl('button','primary','Upload & schedule');schedule.type='submit';const actions=createEl('div','formfooter');actions.append(draft,schedule);form.append(actions,status,createEl('p','hint','YouTube uploads privately and publishes at the selected time. Verify the schedule in YouTube Studio.'));card.body.append(form);root.append(card.section);
   file.onchange=async()=>{const f=file.files?.[0];if(!f)return;busy=true;schedule.disabled=draft.disabled=true;status.textContent='Uploading…';try{const r=await api('/api/media',{method:'POST',headers:{'Content-Type':f.type},body:f});media=r.url;preview.src=media;preview.hidden=false;status.textContent='Video uploaded.'}catch(e){status.textContent=e.message}finally{busy=false;schedule.disabled=draft.disabled=false}};
   draft.onclick=()=>{if(busy||!title.value.trim())return;savePlans('youtube',[{id,title:title.value,caption:caption.value,media,mediaKind:'video',audience:audience.value,at:date.value+'+01:00',format:'Video'},...drafts.filter(x=>x.id!==id)]);editingPlan=null;location.hash=routeFor('youtube','posts')};
   form.onsubmit=e=>{e.preventDefault();if(!connected){status.textContent='Connect YouTube first.';return}if(!media||!audience.value||!date.value){status.textContent='Choose a video, audience and date.';return}if(!confirm('Schedule this video on '+name+' for '+date.value.replace('T',' ')+' WAT?'))return;waAction(schedule,status,async()=>{const r=await api('/api/youtube',{method:'POST',body:JSON.stringify({action:'schedule',confirmation:'SCHEDULE_YOUTUBE_VIDEO',id,title:title.value,caption:caption.value,media,at:date.value+'+01:00',madeForKids:audience.value==='yes'})});savePlans('youtube',drafts.filter(x=>x.id!==id));editingPlan=null;ytData=null;location.hash=routeFor('youtube','posts');loadYoutube()})};return;
  }
- const card=platformPanel('Video queue',name);root.append(card.section);card.body.append(platformLink('youtube','create','Create video','primary'));
- for(const p of [...(ytData.posts||[]),...drafts.map(x=>({...x,status:'draft'}))]){const row=createEl('article','post'),info=createEl('div'),actions=createEl('div','queueactions');row.append(brandIcon('youtube','thumb'),info,actions);info.append(createEl('h3','',p.title||'Video'),createEl('small','',p.due?format(p.due):'Draft'));actions.append(createEl('span','badge',p.status));if(p.videoId){const link=createEl('a','','YouTube Studio');link.href='https://studio.youtube.com/video/'+p.videoId+'/edit';link.target='_blank';link.rel='noopener';info.append(link)}if(p.status==='scheduled'&&p.due>Date.now()){const reschedule=createEl('button','','Reschedule');reschedule.onclick=()=>openScheduleEditor(actions,p,'youtube',loadYoutube);actions.append(reschedule)}if(p.status==='draft'){const edit=createEl('button','','Edit');edit.onclick=()=>{editingPlan=p.id;location.hash=routeFor('youtube','create')};actions.append(edit)}if(p.status!=='sending'){const del=createEl('button','','Delete');del.onclick=async()=>{if(!confirm(p.status==='draft'?'Delete draft?':'Delete planner entry? The uploaded or scheduled video stays on YouTube.'))return;try{if(p.status==='draft'){savePlans('youtube',drafts.filter(x=>x.id!==p.id));renderPlatform('youtube','posts')}else{await api('/api/youtube',{method:'POST',body:JSON.stringify({action:'delete',id:p.id})});loadYoutube()}}catch(e){alert(e.message)}};actions.append(del)}card.body.append(row)}
- if(!(ytData.posts||[]).length&&!drafts.length)card.body.append(createEl('p','empty','No videos yet.'));
+ const action=platformLink('youtube','create','New video','primary');el('platform-status').replaceChildren(action);el('platform-status').className='';el('platform-status').hidden=false;
+ const card=createEl('section','panel queue'),head=createEl('div','panelhead'),filters=createEl('div','tabs'),list=createEl('div','postlist');
+ head.append(createEl('h2','','Video queue'),filters);
+ const now=Date.now(),videos=ytData.posts||[];
+ function renderVideo(p){
+  const row=createEl('article','post'),info=createEl('div'),actions=createEl('div','queueactions'),media=p.videoId?createEl('img','thumb'):brandIcon('youtube','thumb');
+  if(p.videoId){media.src='https://i.ytimg.com/vi/'+p.videoId+'/mqdefault.jpg';media.alt='';media.loading='lazy';media.onerror=()=>media.replaceWith(brandIcon('youtube','thumb'));}
+  row.append(media,info,actions);info.append(createEl('h3','',p.title||'Video'),createEl('small','',p.due?format(p.due)+' · YouTube':'YouTube · Draft'));
+  const attention=p.status==='review'||p.status==='scheduled'&&p.due<=now;
+  actions.append(createEl('span',attention?'badge review':'badge',attention?'Needs attention':({scheduled:'Scheduled on YouTube',published:'Published',sending:'Uploading…',draft:'Draft'}[p.status]||p.status)));
+  if(p.videoId){const link=createEl('a','queue-permalink','YouTube Studio');link.href='https://studio.youtube.com/video/'+p.videoId+'/edit';link.target='_blank';link.rel='noopener noreferrer';info.append(link)}
+  if(p.rescheduleError||p.status==='review'&&p.result)info.append(createEl('p','queue-detail',p.rescheduleError||p.result));
+  if(p.status==='scheduled'&&p.due>now){const b=createEl('button','','Reschedule');b.onclick=()=>openScheduleEditor(actions,p,'youtube',loadYoutube);actions.append(b)}
+  if(p.status==='draft'){const b=createEl('button','','Edit');b.onclick=()=>{editingPlan=p.id;location.hash=routeFor('youtube','create')};actions.append(b)}
+  if(p.status!=='sending'){const b=createEl('button','','Delete');b.onclick=async()=>{if(!confirm(p.status==='draft'?'Delete draft?':'Delete planner entry? The uploaded or scheduled video stays on YouTube.'))return;b.disabled=true;try{if(p.status==='draft'){savePlans('youtube',drafts.filter(x=>x.id!==p.id));renderPlatform('youtube','posts')}else{await api('/api/youtube',{method:'POST',body:JSON.stringify({action:'delete',id:p.id})});await loadYoutube()}}catch(e){alert(e.message);b.disabled=false}};actions.append(b)}
+  return row;
+ }
+ function renderQueue(){
+  const groups=youtubeQueueGroups(videos,ytFilter,now),showDrafts=['all','draft'].includes(ytFilter)?drafts:[];
+  if(groups.size&&ytLastFilter!==ytFilter){ytLastFilter=ytFilter;ytOpenDays.clear();ytOpenDays.add(groups.has(currentLagosDay())?currentLagosDay():groups.keys().next().value);}
+  list.replaceChildren();
+  for(const [day,entries] of groups){const group=platformDayGroup(day,entries,ytOpenDays.has(day));group.append(...entries.map(renderVideo));group.ontoggle=()=>{if(!group.isConnected)return;if(group.open)ytOpenDays.add(day);else ytOpenDays.delete(day)};list.append(group)}
+  if(showDrafts.length){const group=platformDayGroup('Drafts',showDrafts,ytFilter==='draft'||!groups.size);group.append(...showDrafts.map(p=>renderVideo({...p,status:'draft'})));list.append(group)}
+  if(!groups.size&&!showDrafts.length)list.append(createEl('div','empty',({scheduled:'No upcoming YouTube schedules.',published:'No recent published videos.',review:'No videos need attention.',draft:'No drafts.'}[ytFilter]||'No videos yet.')));
+ }
+ for(const [key,label] of [['all','All posts'],['scheduled','Scheduled'],['published','Published'],['draft','Drafts'],['review','Needs attention']]){const b=createEl('button',ytFilter===key?'active':'',label);b.type='button';b.onclick=()=>{ytFilter=key;for(const f of filters.children)f.classList.toggle('active',f===b);renderQueue()};filters.append(b)}
+ card.append(head,createEl('p','queue-note','Videos grouped by date · Nigeria (WAT)'),list);root.append(card);renderQueue();
 }
 function renderPlatform(id,view) {
   if(id==='meta-ads')metaAdsSelection();
-  const p=platformDetails[id],localRows=localPlans(id),rows=id==='instagram'?[...igRows,...ownerDrafts.filter(d=>d.channel==='instagram').map(d=>({...d,at:'',serverDraft:true,format:'Photo post'})),...localRows]:id==='youtube'?[...(ytData?.posts||[]).map(p=>({...p,server:true,at:local(new Date(p.due))+'+01:00'})),...localRows]:localRows, root=el('platform-content'), ads=p.noun==='Campaign';
+  const p=platformDetails[id],localRows=localPlans(id),rows=id==='instagram'?[...igRows,...ownerDrafts.filter(d=>d.channel==='instagram').map(d=>({...d,at:'',serverDraft:true,format:'Photo post'})),...localRows]:id==='youtube'?(ytData?.posts||[]).filter(p=>Number.isFinite(p.due)).map(p=>({...p,server:true,at:local(new Date(p.due))+'+01:00'})):localRows, root=el('platform-content'), ads=p.noun==='Campaign';
   el('platform-title').textContent=platformLabel(view,p);
   el('platform-description').textContent=p.name+' workspace';
   el('platform-status').textContent=view==='home'?el('today').textContent:view==='calendar'?'Lagos time':'';
@@ -910,7 +943,7 @@ function renderPlatform(id,view) {
     const grid=createEl('div','dates');for(let i=0;i<(new Date(year,month,1).getDay()+6)%7;i++)grid.append(createEl('span'));
     const marks=new Set([...(id==='meta-ads'?[]:calendarDays[id]||[]),...localCalendarDays(id),...rows.filter(r=>r.at&&(!r.server||r.everScheduled||['queued','sending','published','scheduled'].includes(r.status))).map(r=>r.at.slice(0,10))]);
     for(let day=1;day<=new Date(year,month+1,0).getDate();day++){const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');grid.append(calendarDayButton(day,key,marks.has(key),false,()=>{platformFormDate=key;editingPlan=null;location.hash=routeFor(id,'create')}))}
-    inner.append(header,weekdays,grid,createEl('p','hint','✓ '+(id==='instagram'?'Scheduled day':'Planned day')));card.append(inner);root.append(card);
+    inner.append(header,weekdays,grid,createEl('p','hint','✓ '+(['instagram','youtube'].includes(id)?'Scheduled day':'Planned day')));card.append(inner);root.append(card);
   }else if(id==='whatsapp'&&['connect','settings','inbox','contacts'].includes(view)){renderWaView(view,root)}
   else {const card=platformPanel('Performance',p.name);card.body.append(createEl('p','empty','No campaign results yet.'));root.append(card.section)}
 }
