@@ -37,4 +37,14 @@ resp=await route('/api/youtube',{action:'reschedule',id,at:nextAt});assert.equal
 assert.equal((await route('/api/youtube',{action:'reschedule',id,at:nextAt},{...owner,Origin:'https://wrong.example'})).status,403);
 assert.equal((await route('/api/youtube',{action:'delete',id})).status,200);
 assert.equal((await(await route('/api/youtube')).json()).posts.length,0);assert.equal(uploads,1);
+const rpc=async(name,args,headers=owner)=>(await (await route('/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}},headers)).json()).result;
+const list=(await(await route('/mcp',{jsonrpc:'2.0',id:1,method:'tools/list'})).json()).result.tools;
+assert(list.find(t=>t.name==='after_dark_schedule_post').inputSchema.properties.channel.enum.includes('youtube'));
+const chatVideo={channel:'youtube',title:'Keep Building',caption:'Keep building',at,mediaUrl:origin+'/videos/keep-building.mp4',mediaKind:'video',madeForKids:false,requestKey:'chat-youtube-test'};
+let chat=await rpc('after_dark_schedule_post',chatVideo);assert.equal(chat.isError,false);let saved=JSON.parse(chat.content[0].text).post;assert.equal(saved.status,'scheduled');assert.equal(uploads,2);
+chat=await rpc('after_dark_schedule_post',chatVideo);assert.equal(chat.isError,false);assert.equal(uploads,2);
+chat=await rpc('after_dark_list_posts',{channel:'youtube'});assert.equal(JSON.parse(chat.content[0].text).posts[0].videoId,'abcdefghijk');
+chat=await rpc('after_dark_reschedule_youtube',{id:saved.id,at:nextAt});assert.equal(chat.isError,false);assert.equal(uploads,2);
+chat=await rpc('after_dark_schedule_post',{...chatVideo,requestKey:'other',madeForKids:undefined});assert.equal(chat.isError,true);assert.equal(uploads,2);
+chat=await rpc('after_dark_schedule_post',{...chatVideo,requestKey:'unauthorized'},{});assert.equal(chat.isError,true);assert.equal(uploads,2);
 console.log('YouTube OAuth state, owner isolation, encrypted credentials, scheduled upload receipt, idempotency and local deletion passed');
