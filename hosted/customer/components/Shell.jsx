@@ -7,6 +7,8 @@ export function Brand() {
 export function InstallButton() {
   const dialog = useRef(null);
   const [prompt, setPrompt] = useState(null);
+  const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
   const [installed, setInstalled] = useState(
     () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
   );
@@ -44,11 +46,12 @@ export function InstallButton() {
 
   if (installed) return null;
   return <>
-    <button className="button quiet" onClick={install}>Install app</button>
+    <button className="button quiet" onClick={install}>{isiOS ? 'Add to iPhone / iPad' : 'Install app'}</button>
     <dialog ref={dialog} aria-labelledby="install-title"><form method="dialog">
       <h2 id="install-title">Install After Dark</h2>
       <p><strong>Android:</strong> In Chrome, open the menu and select <b>Install app</b> or <b>Add to Home screen</b>.</p>
-      <p><strong>iPhone:</strong> In Safari, tap Share, then <b>Add to Home Screen</b>.</p>
+      <p><strong>iPhone or iPad:</strong> Open this page in Safari, tap <b>Share</b>, select <b>Add to Home Screen</b>, and tap <b>Add</b>. On newer iOS versions, choose <b>Open as Web App</b> if offered.</p>
+      {isiOS && !isSafari && <p>For the most reliable installation, open this page in Safari first.</p>}
       <button className="button primary">Done</button>
     </form></dialog>
   </>;
