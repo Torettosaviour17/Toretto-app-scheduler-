@@ -17,10 +17,10 @@ export async function publish(p, e=process.env, send=fetch, pause=ms=>new Promis
     return (await request(base+encodeURIComponent(e.FACEBOOK_PAGE_ID)+'/'+path,e.META_TOKEN,p.media?{url:p.media,caption:p.caption}:{message:p.caption})).id;
   }
   const ig=base+encodeURIComponent(e.INSTAGRAM_ACCOUNT_ID);
-  const container=p.containerId?{id:p.containerId}:await request(ig+'/media',e.META_TOKEN,{image_url:p.media,caption:p.caption});
+  const container=p.containerId?{id:p.containerId}:await request(ig+'/media',e.META_TOKEN,p.mediaKind==='video'?{media_type:'REELS',video_url:p.media,caption:p.caption,share_to_feed:true}:{image_url:p.media,caption:p.caption});
   if(!container.id)throw Error('Instagram did not return a media container.');
   await rememberContainer(container.id);
-  const pending=()=>Object.assign(Error('Instagram is still preparing the image; waiting for the next delivery check.'),{instagramPending:true,containerId:container.id});
+  const pending=()=>Object.assign(Error('Instagram is still preparing the media; waiting for the next delivery check.'),{instagramPending:true,containerId:container.id});
   // Creating a container only starts Meta's asynchronous image processing.
   // Wait for FINISHED; never publish an ERROR, EXPIRED or already PUBLISHED container.
   for(let attempt=0;attempt<7;attempt++){
@@ -52,7 +52,7 @@ async function publishDueInstagramInner(env){
   await maintainPostHistory(env);
   const saved=await readPrivate(env,'instagram');if(!saved)return {processed:0,connection:'not_connected'};
   const e={META_TOKEN:saved.token,INSTAGRAM_ACCOUNT_ID:saved.id,META_GRAPH_VERSION:saved.version};
-  const isDue=p=>p.channel==='instagram'&&p.status==='queued'&&p.due<=Date.now()&&(!p.retryAt||p.retryAt<=Date.now());
+  const isDue=p=>p.channel==='instagram'&&!p.customerAccountId&&!p.reschedulingAt&&p.status==='queued'&&p.due<=Date.now()&&(!p.retryAt||p.retryAt<=Date.now());
   const initial=(await snapshot(env)).rows,stale=initial.filter(p=>p.channel==='instagram'&&p.status==='sending'&&Date.now()-(p.sendingAt||p.due)>10*60000);
   const due=initial.some(isDue);
   if(!due&&!stale.length)return {processed:0,connection:'configured'};
