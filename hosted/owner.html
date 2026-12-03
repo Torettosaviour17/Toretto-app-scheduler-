@@ -266,9 +266,9 @@ textarea { min-height: 113px; resize: vertical; }
   .shell { display: block; }
   .sidebar, .breadcrumb { display: none; }
   .mobile-brand { display: inline-flex; }
-  .topbar { min-height: 62px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
-  .mobile-nav { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #17181e; border-top: 1px solid var(--line); padding: 4px max(8px, env(safe-area-inset-right, 0px)) calc(4px + var(--inset-bottom)) max(8px, env(safe-area-inset-left, 0px)); }
-  .mobile-nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: 53px; border-radius: 10px; font-weight: 650; font-size: 11px; }
+  .topbar { position: sticky; top: 0; z-index: 40; background: #14151a; min-height: 62px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .mobile-nav { position: fixed; z-index: 60; bottom: 0; left: 0; right: 0; width: 100%; transform: none !important; transition: none !important; animation: none !important; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #17181e; border-top: 1px solid var(--line); padding: 4px max(8px, env(safe-area-inset-right, 0px)) calc(4px + var(--inset-bottom)) max(8px, env(safe-area-inset-left, 0px)); }
+  .mobile-nav a { touch-action: manipulation; flex-direction: column; justify-content: center; gap: 2px; min-height: 53px; border-radius: 10px; font-weight: 650; font-size: 11px; }
   .mobile-nav a[aria-current="page"] { color: var(--accent); background: #262d23; }
   .main { padding: 23px 16px calc(85px + var(--inset-bottom)); }
 }
