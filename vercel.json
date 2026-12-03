@@ -1,13 +1,7 @@
 {
   "version": 2,
-  "framework": null,
-  "installCommand": "npm --prefix hosted ci",
-  "buildCommand": "node hosted/scripts/vercel-build.mjs",
-  "outputDirectory": "hosted/dist/vercel",
-  "rewrites": [
-    {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
-    }
-  ]
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "node scripts/vercel-build.mjs",
+  "outputDirectory": "dist/vercel"
 }
