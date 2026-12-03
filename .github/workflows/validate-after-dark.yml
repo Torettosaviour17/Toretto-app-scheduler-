@@ -1,0 +1,33 @@
+name: Validate After Dark hosting build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hosted/**'
+      - '.github/workflows/validate-after-dark.yml'
+  pull_request:
+    paths:
+      - 'hosted/**'
+      - '.github/workflows/validate-after-dark.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: hosted/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run validate
+      - name: Check X owner routes and mobile navbar
+        run: |
+          grep -q "/api/owner/x" dist/server/index.js
+          grep -q "xPublish" dist/server/index.js
+          grep -q "position: fixed" owner.html
