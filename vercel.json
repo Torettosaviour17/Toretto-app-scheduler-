@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "framework": null,
+  "installCommand": "npm --prefix hosted ci",
+  "buildCommand": "node migration/frontend/build.mjs",
+  "outputDirectory": "migration/frontend/dist"
+}
