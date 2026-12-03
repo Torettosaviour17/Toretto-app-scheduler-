@@ -100,6 +100,19 @@ function instagramPhotoError(bytes){
     }i+=length;
   }return 'The JPEG could not be read. Upload the photo again.';
 }
+function mediaByteRange(header,size){
+ if(!header)return null;
+ const match=/^bytes=(\d*)-(\d*)$/.exec(header);
+ if(!match||!size||!match[1]&&!match[2])return false;
+ const start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2])),end=match[1]&&match[2]?Math.min(size-1,Number(match[2])):size-1;
+ if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start)return false;
+ return {start,end,length:end-start+1};
+}
+function mediaRangeHeaders(headers,range,size){
+ headers['Accept-Ranges']='bytes';
+ if(range){headers['Content-Range']='bytes '+range.start+'-'+range.end+'/'+size;headers['Content-Length']=String(range.length);}
+ return headers;
+}
 async function handle(request,env){
   const url=new URL(request.url);
   url.protocol='https:';
@@ -107,17 +120,27 @@ async function handle(request,env){
   const path=url.pathname;
   if(['GET','HEAD'].includes(request.method)&&Object.hasOwn(VIDEO_ASSETS,path)){
     const bytes=Uint8Array.from(atob(VIDEO_ASSETS[path]),c=>c.charCodeAt(0)),headers={'Content-Type':'video/mp4','Content-Length':String(bytes.length),'Cache-Control':'public,max-age=31536000,immutable','X-Content-Type-Options':'nosniff'};
-    return new Response(request.method==='HEAD'?null:bytes,{headers});
+    const range=mediaByteRange(request.headers.get('Range'),bytes.length);if(range===false)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+bytes.length,'Accept-Ranges':'bytes'}});
+    return new Response(request.method==='HEAD'?null:range?bytes.subarray(range.start,range.end+1):bytes,{status:range?206:200,headers:mediaRangeHeaders(headers,range,bytes.length)});
   }
   if(['GET','HEAD'].includes(request.method)&&Object.hasOwn(CAMPAIGN_ASSETS,path))return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(CAMPAIGN_ASSETS[path]),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'}});
   if(['GET','HEAD'].includes(request.method)&&Object.hasOwn(BRAND_ASSETS,path))return new Response(request.method==='HEAD'?null:BRAND_ASSETS[path],{headers:{'Content-Type':'image/svg+xml','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"}});
   if(path==='/webhooks/whatsapp')return waWebhook(request,env,url);
   if(path==='/mcp')return mcpRoute(request,env);
   if(request.method==='GET'&&['/privacy','/data-deletion'].includes(path))return new Response(path==='/privacy'?PRIVACY_PAGE:DELETION_PAGE,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public,max-age=300'}});
-  if(request.method==='GET'&&path.startsWith('/media/')){
+  if(['GET','HEAD'].includes(request.method)&&path.startsWith('/media/')){
     if(!/^\/media\/[a-f0-9-]+\.(png|jpg|webp|mp4)$/.test(path))return json({error:'Not found'},404);
+    if(path.endsWith('.mp4')&&(request.headers.has('Range')||request.method==='HEAD')){
+      const key=path.slice(1),meta=await env.BUCKET.head(key);if(!meta)return json({error:'Not found'},404);
+      const range=mediaByteRange(request.headers.get('Range'),meta.size);if(range===false)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+meta.size,'Accept-Ranges':'bytes'}});
+      const headers=mediaRangeHeaders({'Content-Type':'video/mp4','Content-Length':String(meta.size),'Cache-Control':'public,max-age=31536000,immutable','X-Content-Type-Options':'nosniff'},range,meta.size);
+      if(request.method==='HEAD')return new Response(null,{status:range?206:200,headers});
+      const part=await env.BUCKET.get(key,range?{range:{offset:range.start,length:range.length}}:undefined);if(!part)return json({error:'Not found'},404);
+      return new Response(part.body,{status:range?206:200,headers});
+    }
     const file=await env.BUCKET.get(path.slice(1));if(!file)return json({error:'Not found'},404);
-    return new Response(file.body,{headers:{'Content-Type':file.httpMetadata?.contentType||'application/octet-stream','Cache-Control':'public,max-age=31536000,immutable','X-Content-Type-Options':'nosniff'}});
+    const headers={'Content-Type':file.httpMetadata?.contentType||'application/octet-stream','Cache-Control':'public,max-age=31536000,immutable','X-Content-Type-Options':'nosniff'};if(path.endsWith('.mp4'))headers['Accept-Ranges']='bytes';if(Number.isFinite(file.size))headers['Content-Length']=String(file.size);
+    return new Response(request.method==='HEAD'?null:file.body,{headers});
   }
   if(['GET','HEAD'].includes(request.method)&&PWA[path])return new Response(request.method==='HEAD'?null:PWA[path].base64?Uint8Array.from(atob(PWA[path].base64),c=>c.charCodeAt(0)):PWA[path].body,{headers:{'Content-Type':PWA[path].type,'Cache-Control':'no-cache','Service-Worker-Allowed':'/'}});
   if(request.method==='GET'&&path==='/connections'){
