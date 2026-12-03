@@ -17,6 +17,7 @@ export function LandingFooter() {
       <nav aria-label="Privacy and help">
         <h2>Privacy and help</h2>
         <a href="#faq">Common questions</a>
+        <a href="/support">Customer support</a>
         <a href="/privacy">Privacy notice</a>
         <a href="/data-deletion">Data deletion</a>
         <a href="/owner">Owner dashboard</a>
