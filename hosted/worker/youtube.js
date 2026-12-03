@@ -75,9 +75,11 @@ async function youtubeRoute(request,env,url){
   }
   if(data.action!=='schedule'||data.confirmation!=='SCHEDULE_YOUTUBE_VIDEO')return json({error:'Explicit scheduling confirmation required'},400);
   const id=String(data.id||''),title=String(data.title||'').trim(),caption=String(data.caption||''),media=String(data.media||''),due=Date.parse(data.at),mediaKey=localMediaKey(media);
-  if(!/^[a-f0-9-]{36}$/.test(id)||!title||title.length>100||caption.length>5000||!mediaKey?.endsWith('.mp4')||!Number.isFinite(due)||due<Date.now()+15*60000||due>Date.now()+28*86400000||typeof data.madeForKids!=='boolean')return json({error:'Choose a title (100 chars maximum), MP4, audience and a date 15 minutes to 28 days away.'},400);
+  let bundled;try{const u=new URL(media);if(u.origin===url.origin&&Object.hasOwn(VIDEO_ASSETS,u.pathname))bundled=VIDEO_ASSETS[u.pathname];}catch{}
+  if(!/^[a-f0-9-]{36}$/.test(id)||!title||title.length>100||caption.length>5000||(!mediaKey?.endsWith('.mp4')&&!bundled)||!Number.isFinite(due)||due<Date.now()+15*60000||due>Date.now()+28*86400000||typeof data.madeForKids!=='boolean')return json({error:'Choose a title (100 chars maximum), After Dark MP4, audience and a date 15 minutes to 28 days away.'},400);
   let token;try{token=await ytAccess(env,saved);const channel=await ytVerify(token);if(channel.id!==saved.channel.id)throw Error('Channel changed.');}catch{return json({error:'Connect and verify your YouTube channel first.'},409);}
-  const file=await env.BUCKET.get(mediaKey);if(!file||!file.body||!file.size||file.size>40*1024*1024)return json({error:'Upload an MP4 up to 40 MB in After Dark.'},400);
+  const bytes=bundled?Uint8Array.from(atob(bundled),c=>c.charCodeAt(0)):null;
+  const file=bytes?{body:bytes,size:bytes.length}:await env.BUCKET.get(mediaKey);if(!file||!file.body||!file.size||file.size>40*1024*1024)return json({error:'Upload an MP4 up to 40 MB in After Dark.'},400);
   const booking=await change(env,rows=>{const existing=rows.find(p=>p.id===id);if(existing)return {existing:true,post:existing};const p={id,channel:'youtube',status:'sending',title,caption,media,mediaKind:'video',due,requestKey:id};rows.push(p);return {existing:false,post:p};});
   if(booking.existing)return json({post:booking.post},booking.post.status==='scheduled'?200:409);
   let videoId;
