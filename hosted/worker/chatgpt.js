@@ -1,9 +1,12 @@
 const CHATGPT_ACTIVITY_KEY='integrations/chatgpt-owner-v1';
 const AFTER_DARK_PLUGIN_ID='plugin_asdk_app_sites_329fa8272b1c8191a71101b7b706f057';
 const AFTER_DARK_ICON='https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/icon-512.png';
-const MCP_SERVER_INFO={name:'after-dark',title:'After Dark',version:'1.2.0',websiteUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site',icons:[{src:AFTER_DARK_ICON,mimeType:'image/png',sizes:['512x512']}]};
+const AFTER_DARK_VERSION='1.2.1';
+const AFTER_DARK_RELEASE_POLICY='Version 1 is the early-access baseline. Bug fixes use patch releases, newly supported platforms or major feature additions use minor releases, and breaking changes use major releases.';
+const MCP_SERVER_INFO={name:'after-dark',title:'After Dark',version:AFTER_DARK_VERSION,description:'Plan social content, manage drafts and check publishing through After Dark Scheduler.',websiteUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site',icons:[{src:AFTER_DARK_ICON,mimeType:'image/png',sizes:['512x512']}]};
 const CHATGPT_SCOPES={read:'View updates and post status',feedback:'Send feedback',write:'Create and edit drafts',schedule:'Schedule posts',delete:'Delete drafts and cancel posts',whatsapp_read:'Read WhatsApp inbox (owner only)',whatsapp_reply:'Reply to WhatsApp conversations (owner only)'};
 const CHATGPT_TOOL_SCOPES={after_dark_meta_ads_assets:'read',after_dark_meta_ads_insights:'read',after_dark_prepare_meta_campaign:'write',after_dark_meta_ads_accounts:'read',after_dark_meta_campaign_drafts:'read',after_dark_save_meta_campaign:'write',after_dark_stage_meta_campaign:'write',after_dark_status:'read',after_dark_list_posts:'read',after_dark_audit_day:'read',after_dark_list_drafts:'read',after_dark_schedule_post:'schedule',after_dark_publish_due_instagram:'schedule',after_dark_cancel_post:'delete',after_dark_save_draft:'write',after_dark_feedback:'feedback',after_dark_delete_draft:'delete',after_dark_whatsapp_status:'read',after_dark_whatsapp_inbox:'whatsapp_read',after_dark_whatsapp_reply:'whatsapp_reply'};
+CHATGPT_TOOL_SCOPES.after_dark_reschedule_youtube='schedule';
 function chatGPTOwner(identity){return identity?.email==='torettosavads1@gmail.com';}
 function chatGPTKey(identity,kind){return 'integrations/chatgpt/'+encodeURIComponent(identity.accountId)+'/'+kind;}
 async function chatGPTAccess(request,env,scope){
@@ -39,7 +42,7 @@ async function rememberChatGPTConnection(request,env){
 async function ownerConnectionHealth(env){
   const page=await readPrivate(env,'page');const provider=page?{META_TOKEN:page.token,FACEBOOK_PAGE_ID:page.id,META_GRAPH_VERSION:page.version}:env;
   const [facebook,instagram,whatsapp,metaAds,youtube]=await Promise.all([schedulerFacebookHealth(env,provider).catch(()=>({status:'unavailable'})),igHealth(env).catch(()=>({status:'unavailable'})),waHealth(env).catch(()=>({apiConnection:'unavailable',statusPublishing:false})),readPrivate(env,'meta-ads').catch(()=>null),ytHealth(env).catch(()=>({status:'unavailable'}))]);
-  return {facebook,instagram,whatsapp,channels:[...(facebook.status==='connected'?['facebook']:[]),...(instagram.status==='connected'?['instagram']:[])],platformConnections:[
+  return {facebook,instagram,whatsapp,channels:[...(facebook.status==='connected'?['facebook']:[]),...(instagram.status==='connected'?['instagram']:[]),...(youtube.status==='connected'?['youtube']:[])],platformConnections:[
     {id:'facebook',name:'Facebook',status:facebook.status,account:facebook.page?.name,detail:'Page publishing',settingsUrl:'/facebook'},
     {id:'instagram',name:'Instagram',status:instagram.status,account:instagram.account?.username?'@'+instagram.account.username:null,detail:'Photo publishing',settingsUrl:'/owner#platform-instagram/connect'},
     {id:'whatsapp',name:'WhatsApp',status:whatsapp.apiConnection==='connected'&&whatsapp.webhook?.lastInboundAt?'connected':'setup',detail:'Business messaging setup',settingsUrl:'/owner#platform-whatsapp/connect'},
