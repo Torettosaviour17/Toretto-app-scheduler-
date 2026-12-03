@@ -192,7 +192,9 @@ async function handle(request,env){
       return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Switch account</title><main style="max-width:32rem;margin:12vh auto;padding:20px;font:18px/1.5 system-ui"><h1>Switch ChatGPT account</h1><p>This account does not own After Dark Scheduler. Use the ChatGPT account that created this planner.</p><a href="/signout-with-chatgpt?return_to=%2Ffacebook">Use a different account</a></main>',{status:403,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     return json({error:'Owner sign-in required'},403);
   }
-  if(request.method==='GET' && ['/', '/owner'].includes(path))return new Response(PAGE,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+  // Deployment fingerprint: compare this endpoint on the live site to the current source.
+  if(path==='/api/build-info'&&request.method==='GET')return json({release:'after-dark-x-mobile-20261203-r2',features:['owner-x-oauth','mobile-nav-fixed'],source:'github-main'});
+  if(request.method==='GET' && ['/', '/owner'].includes(path))return new Response(PAGE,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store', 'X-After-Dark-Release':'after-dark-x-mobile-20261203-r2'}});
   if(!env.BUCKET)return json({error:'Queue storage is unavailable'},503);
   if(path==='/api/admin')return owner?adminRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/drafts')return owner?ownerDraftRoute(request,env,url):json({error:'Owner sign-in required'},403);
