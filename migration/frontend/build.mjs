@@ -1,5 +1,17 @@
-import fs from 'node:fs';import path from 'node:path';
-const out='dist';fs.mkdirSync(out,{recursive:true});
-const page=fs.readFileSync('../../hosted/owner.html','utf8');
-const safe=page.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi,'');
-fs.writeFileSync(path.join(out,'index.html'),`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>After Dark — Migration Preview</title><style>body{background:#101115;color:#f5f5f5;font:16px system-ui;margin:0;padding:8vw}main{max-width:720px;margin:auto}a{color:#8ab4ff}p{line-height:1.7}.tag{color:#9be9a8}</style><main><h1>After Dark</h1><p class="tag">Independent hosting preview</p><p>This new Vercel address is reserved for the After Dark migration. Publishing, account sign-in and scheduling remain on the existing application until the Render backend and data migration are verified.</p><p><a href="https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/owner">Open the current working After Dark dashboard</a></p><p>Frontend source ready for integration: ${safe.length.toLocaleString()} bytes of existing owner interface preserved in GitHub.</p></main></html>`);
+// Build the existing After Dark customer frontend, not a placeholder page.
+// The current ChatGPT Sites deployment remains untouched.
+import fs from 'node:fs';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+const root=path.resolve(import.meta.dirname,'../../hosted');
+const output=path.resolve(import.meta.dirname,'dist');
+const run=(cmd,args,cwd)=>{const p=spawnSync(cmd,args,{cwd,stdio:'inherit',shell:process.platform==='win32'});if(p.status!==0)throw Error(cmd+' failed: '+p.status)};
+run('npm',['run','build'],root);
+fs.rmSync(output,{recursive:true,force:true});
+fs.mkdirSync(output,{recursive:true});
+const copy=(from,to)=>fs.cpSync(from,to,{recursive:true});
+copy(path.join(root,'dist/customer'),output);
+const publicDir=path.join(root,'customer/public');
+if(fs.existsSync(publicDir))copy(publicDir,output);
+fs.writeFileSync(path.join(output,'migration-status.json'),JSON.stringify({release:'migration-vercel-staging',frontend:'existing-customer-react',backend:'not-connected',productionUnchanged:true}));
+console.log('After Dark existing customer React frontend built for Vercel staging.');
