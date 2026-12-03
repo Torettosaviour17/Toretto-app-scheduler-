@@ -112,9 +112,18 @@ async function customerYouTubeKey(identity){
  return 'customer-youtube-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 }
 async function customerYouTubeRoute(request,env,url,identity){
- if(!identity)return json({error:'Sign in to connect YouTube.'},401);
+ if(!identity&&!url.pathname.endsWith('/callback'))return json({error:'Sign in to connect YouTube.'},401);
  if(request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return json({error:'Open After Dark to manage your channel.'},403);
- const key=await customerYouTubeKey(identity),saved=await readPrivate(env,key);
+ let key=identity?await customerYouTubeKey(identity):null;
+ if(url.pathname.endsWith('/callback')){
+   const state=url.searchParams.get('state')||'';
+   if(!/^[a-f0-9]{64}$/.test(state))return Response.redirect(url.origin+'/app#platform-youtube',303);
+   const binding=await readPrivate(env,'customer-youtube-state-'+state);
+   if(!binding?.key||binding.expiresAt<Date.now())return Response.redirect(url.origin+'/app#platform-youtube',303);
+   key=binding.key;
+   await env.BUCKET.delete('fb/customer-youtube-state-'+state);
+ }
+ const saved=await readPrivate(env,key);
  const clientId=env.YOUTUBE_CLIENT_ID,clientSecret=env.YOUTUBE_CLIENT_SECRET;
  const callback=url.origin+'/api/customer/youtube/callback';
  if(url.pathname.endsWith('/callback')){
@@ -147,6 +156,7 @@ async function customerYouTubeRoute(request,env,url,identity){
    const state=random(),verifier=random(),hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
    const challenge=btoa(String.fromCharCode(...hash)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
    await storePrivate(env,key,{...saved,oauthState:state,oauthExpiry:Date.now()+600000,verifier});
+   await storePrivate(env,'customer-youtube-state-'+state,{key,expiresAt:Date.now()+600000});
    const auth=new URL('https://accounts.google.com/o/oauth2/v2/auth');
    auth.search=new URLSearchParams({client_id:clientId,redirect_uri:callback,response_type:'code',scope:YT_SCOPES,access_type:'offline',prompt:'consent',state,code_challenge:challenge,code_challenge_method:'S256'});
    return json({authorizationUrl:auth.href});
