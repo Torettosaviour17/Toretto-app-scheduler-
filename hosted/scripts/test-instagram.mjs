@@ -38,3 +38,11 @@ assert.equal(receipt,'posted');assert.equal(creates,1);assert.equal(reads,3);ass
 await assert.rejects(publish({channel:'instagram',containerId:'saved-container'},provider,async url=>{assert.match(url,/saved-container\?fields=status_code/);return Response.json({status_code:'IN_PROGRESS'})},async()=>{}),e=>e.instagramPending&&e.containerId==='saved-container');
 await assert.rejects(publish({channel:'instagram',containerId:'existing'},provider,async url=>{assert.match(url,/fields=status_code/);return Response.json({status_code:'PUBLISHED'})},async()=>{}),/PUBLISHED/);
 console.log('Container processing, safe 9007 retry and duplicate protection passed');
+const reel=payload(await rpc('after_dark_schedule_post',{...args,mediaKind:'video',mediaUrl:'https://example.com/reel.mp4',requestKey:'instagram_reel_fixture'}));
+assert.equal(reel.posts[0].mediaKind,'video');
+const newTime=new Date(Date.now()+7200000).toISOString();
+const reschedule=await route('/api/posts/'+reel.ids[0]+'/reschedule',{method:'POST',headers:{...owner,Origin:origin},body:JSON.stringify({at:newTime})});
+assert.equal(reschedule.status,200);assert.equal((await reschedule.json()).post.due,Date.parse(newTime));
+assert.equal(payload(await rpc('after_dark_publish_due_instagram')).processed,0);
+assert.equal(await publish({channel:'instagram',mediaKind:'video',media:'https://example.com/reel.mp4',caption:'Reel'},provider,async(url,options)=>{if(url.endsWith('/media')){assert.deepEqual(JSON.parse(options.body),{media_type:'REELS',video_url:'https://example.com/reel.mp4',caption:'Reel',share_to_feed:true});return Response.json({id:'reel-container'})}if(url.includes('?fields=status_code'))return Response.json({status_code:'FINISHED'});if(url.endsWith('/media_publish'))return Response.json({id:'reel-receipt'});throw Error('unexpected')},async()=>{}),'reel-receipt');
+console.log('Reel scheduling, rescheduling, provider payload and future delivery protection passed');
