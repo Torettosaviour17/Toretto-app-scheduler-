@@ -1,0 +1,78 @@
+name: After Dark independent hosting CI/CD
+on:
+  push:
+    branches: [migration/vercel-render]
+    paths:
+      - 'hosted/**'
+      - 'migration/**'
+      - '.github/workflows/after-dark-migration-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: after-dark-migration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: hosted/package-lock.json
+      - name: Validate staging backend
+        run: node --check migration/backend/server.mjs
+      - name: Build original After Dark UI
+        run: |
+          cd hosted
+          npm ci
+          npm run build
+          npm run validate
+      - name: Build Vercel customer frontend
+        run: |
+          cd migration/frontend
+          npm run build
+          test -f dist/index.html
+      - name: Confirm production branch unaffected
+        run: |
+          test "${{ github.ref_name }}" = "migration/vercel-render"
+          echo "Migration CI is isolated from production main"
+
+  deploy-vercel:
+    needs: build-and-check
+    runs-on: ubuntu-latest
+    if: ${{ vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != '' && vars.VERCEL_CLI_VERSION != '' }}
+    environment: after-dark-staging
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_CLI_VERSION: ${{ vars.VERCEL_CLI_VERSION }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Check deployment credentials
+        run: |
+          test -n "$VERCEL_TOKEN" || { echo "VERCEL_TOKEN not configured"; exit 1; }
+      - name: Install reviewed Vercel CLI
+        run: npm install -g "vercel@${VERCEL_CLI_VERSION}"
+      - name: Pull staging configuration
+        working-directory: migration/frontend
+        run: vercel pull --yes --environment=preview --git-branch=migration/vercel-render
+      - name: Build staging frontend
+        working-directory: migration/frontend
+        run: vercel build
+      - name: Deploy Vercel staging
+        working-directory: migration/frontend
+        run: vercel deploy --prebuilt
