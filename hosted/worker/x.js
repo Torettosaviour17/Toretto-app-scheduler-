@@ -1,6 +1,6 @@
 // Owner-only X OAuth 2.0 PKCE and text scheduling.
 const X_REDIRECT='/api/owner/x/callback';
-const xJson=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const xB64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const xB64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
 async function xChallenge(verifier){return xB64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))}
 async function xToken(env,fields){const auth=btoa(env.X_CLIENT_ID+':'+env.X_CLIENT_SECRET);const r=await fetch('https://api.x.com/2/oauth2/token',{method:'POST',headers:{Authorization:'Basic '+auth,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fields),signal:AbortSignal.timeout(15000)});const data=await r.json();if(!r.ok||!data.access_token)throw Error('X token exchange failed: '+(data.error||r.status));return data}
