@@ -26,3 +26,18 @@ test('bucket preserves optimistic concurrency semantics',async()=>{
  assert.equal(next.etag,'2');
  assert.deepEqual(await (await bucket.get('planner/queue-v1')).json(),[1]);
 });
+
+test('list uses stable cursor pagination without false truncation',async()=>{
+ const calls=[];
+ const db={async query(sql,args){calls.push({sql,args});const keys=['a','b','c'];const selected=keys.filter(key=>key.startsWith(args[0])&&key>args[1]).slice(0,args[2]);return {rows:selected.map(key=>({key,revision:1}))};}};
+ const bucket=postgresBucket(db);
+ const first=await bucket.list({limit:2});
+ assert.deepEqual(first.objects.map(x=>x.key),['a','b']);
+ assert.equal(first.truncated,true);
+ assert.equal(first.cursor,'b');
+ const second=await bucket.list({limit:2,cursor:first.cursor});
+ assert.deepEqual(second.objects.map(x=>x.key),['c']);
+ assert.equal(second.truncated,false);
+ assert.equal(second.cursor,undefined);
+ assert.equal(calls[0].args[2],3);
+});
