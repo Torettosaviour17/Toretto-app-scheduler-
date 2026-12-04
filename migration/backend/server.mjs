@@ -57,7 +57,8 @@ const server = http.createServer(async (req,res)=>{
   if(req.method==='GET'&&path==='/api/v1/me'){
     const identity=await authenticatedIdentity(req);
     if(!identity)return json(res,401,{error:'authentication_required',requestId:id},origin);
-    return json(res,200,{user:identity,role:await identityRole(identity.id),publishingEnabled:false,requestId:id},origin);
+    const storage=await storageCheck();
+    return json(res,200,{user:identity,role:await identityRole(identity.id),storageConnected:storage,publishingEnabled:false,requestId:id},origin);
   }
   if(path.startsWith('/api/')) return json(res,503,{error:'migration_not_ready',message:'Publishing, accounts and queue operations are disabled until verified authentication and durable storage are connected.',requestId:id},origin);
   return json(res,404,{error:'not_found',requestId:id},origin);
