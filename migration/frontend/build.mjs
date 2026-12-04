@@ -13,7 +13,11 @@ if(fs.existsSync(publicDir))copy(publicDir,output);
 // The Sites worker serves these assets dynamically in production. Vercel is
 // static hosting, so materialize equivalent local files at build time.
 const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#11151e"/><circle cx="256" cy="256" r="156" fill="#c7f478"/><path d="M256 100a156 156 0 0 1 0 312z" fill="#343e28"/><circle cx="256" cy="256" r="54" fill="#11151e"/></svg>';
-fs.writeFileSync(path.join(output,'icon.svg'),icon);
+// Staging-only seasonal branding: distinct from the live Sites app.
+const santaHat='<g transform="rotate(-13 246 133)"><path d="M108 166 Q154 34 291 30 Q349 28 389 84 Q333 68 302 116 L288 171Z" fill="#dc293d" stroke="#921d2c" stroke-width="7"/><path d="M104 150 Q200 132 307 151 Q324 155 321 181 Q319 203 294 204 L119 203 Q91 197 91 176 Q91 157 104 150Z" fill="#fffaf2"/><circle cx="388" cy="85" r="35" fill="#fffaf2"/></g>';
+const christmasIcon=icon.replace('</svg>',santaHat+'</svg>');
+fs.writeFileSync(path.join(output,'icon.svg'),christmasIcon);
+fs.writeFileSync(path.join(output,'icon-christmas.svg'),christmasIcon);
 const iconsDir=path.join(output,'brand');fs.mkdirSync(iconsDir,{recursive:true});
 const brands={
  facebook:['#1877F2','<path fill="white" d="M19 6h-3c-2 0-3 1-3 3v3h5l-.8 5H13v13H8V17H4v-5h4V9c0-5 3-8 8-8h3z"/>'],
@@ -33,7 +37,7 @@ fs.writeFileSync(path.join(output,'sw.js'), `self.addEventListener('install',()=
 // Avoid advertising an unusable sign-in flow until OIDC is implemented.
 const indexFile=path.join(output,'index.html');
 if(fs.existsSync(indexFile)){
- const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Staging</title>');
+ const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Christmas Staging</title>').replace('<link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png">','<link rel="apple-touch-icon" href="/icon-christmas.svg">');
  fs.writeFileSync(indexFile,html);
 }
 fs.writeFileSync(path.join(output,'migration-status.json'),JSON.stringify({release:'migration-vercel-staging',frontend:'existing-customer-react',backend:'not-connected',productionUnchanged:true}));
