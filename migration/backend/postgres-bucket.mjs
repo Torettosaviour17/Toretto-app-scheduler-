@@ -16,7 +16,7 @@ export function postgresBucket(db) {
       };
     },
     async put(key,value,options={}) {
-      const text=typeof value==='string'?value:new TextDecoder().decode(value);
+      const text=typeof value==='string'?value:value instanceof Uint8Array?new TextDecoder().decode(value):value instanceof ArrayBuffer?new TextDecoder().decode(new Uint8Array(value)):JSON.stringify(value);
       const onlyIf=options.onlyIf||{};
       const expected=onlyIf.etagMatches===undefined?null:Number(onlyIf.etagMatches);
       if(expected!==null&&(!Number.isSafeInteger(expected)||expected<1))return null;
