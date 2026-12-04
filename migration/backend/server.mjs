@@ -18,7 +18,7 @@ export async function storageBucket(){if(!await storageCheck())throw new Error('
 const port = Number(process.env.PORT || 10000);
 const started = new Date().toISOString();
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'https://afterdark-virid-seven.vercel.app,https://afterdark-n8c3he9jq-torettos-projects.vercel.app').split(',').map(s=>s.trim()).filter(Boolean);
-const supabaseUrl=process.env.SUPABASE_URL?.replace(/\\/$/,'');
+const supabaseUrl=process.env.SUPABASE_URL?.replace(/\/$/,'');
 const supabaseKey=process.env.SUPABASE_PUBLISHABLE_KEY;
 async function authenticatedIdentity(req){
  const token=/^Bearer (\\S+)$/i.exec(req.headers.authorization||'')?.[1];
