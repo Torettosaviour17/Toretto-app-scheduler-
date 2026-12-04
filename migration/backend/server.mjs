@@ -38,7 +38,7 @@ async function identityRole(id){
   return rows[0]?.role==='admin'?'admin':rows[0]?.role==='supervisor'?'supervisor':'user';
  }catch{return 'user'}
 }
-const capabilities = () => Object.freeze({authentication:false,database:false,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
+const capabilities = () => Object.freeze({authentication:Boolean(supabaseUrl&&supabaseKey),database:false,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
 const deploymentRevision=process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null;
 const json = (res,status,data,origin) => {
   const headers = {'x-after-dark-revision':deploymentRevision||'unknown','content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
@@ -52,7 +52,7 @@ const server = http.createServer(async (req,res)=>{
   try {path = new URL(req.url,'http://localhost').pathname;} catch {return json(res,400,{error:'invalid_url',requestId:id},origin);}
   if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
   if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,revision:deploymentRevision,requestId:id},origin);
-  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,503,{status:'migration_pending',storageConnected:storage,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
+  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,storage?200:503,{status:storage?'storage_ready':'migration_pending',storageConnected:storage,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
   if(req.method==='GET' && path==='/api/v1/capabilities') {const storage=await storageCheck();return json(res,200,{service:'after-dark-api-staging',capabilities:{...capabilities(),database:storage},readOnly:true,requestId:id},origin);}
   if(req.method==='GET'&&path==='/api/v1/me'){
     const identity=await authenticatedIdentity(req);
