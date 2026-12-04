@@ -5,6 +5,7 @@ test('bucket preserves optimistic concurrency semantics',async()=>{
  const state=new Map();
  const db={async query(sql,args){
    const key=args[0];
+   if(sql.startsWith('select revision')){const row=state.get(key);return {rows:row?[{revision:row.revision}]:[]};}
    if(sql.startsWith('select payload')){const row=state.get(key);return {rows:row?[{payload:row.payload,revision:row.revision}]:[]};}
    if(sql.startsWith('select after_dark.compare_and_put')){
      const [,payload,expected,mustNotExist]=args,old=state.get(key);
@@ -15,8 +16,10 @@ test('bucket preserves optimistic concurrency semantics',async()=>{
  }};
  const bucket=postgresBucket(db);
  assert.equal(await bucket.get('planner/queue-v1'),null);
+ assert.equal(await bucket.head('planner/queue-v1'),null);
  const first=await bucket.put('planner/queue-v1','[]',{onlyIf:{etagDoesNotMatch:'*'}});
  assert.equal(first.etag,'1');
+ assert.deepEqual(await bucket.head('planner/queue-v1'),{etag:'1'});
  assert.equal(await bucket.put('planner/queue-v1','[1]',{onlyIf:{etagDoesNotMatch:'*'}}),null);
  assert.equal(await bucket.put('planner/queue-v1','[1]',{onlyIf:{etagMatches:'9'}}),null);
  const next=await bucket.put('planner/queue-v1','[1]',{onlyIf:{etagMatches:first.etag}});
