@@ -32,6 +32,7 @@ jobs:
         run: |
           node --check publish.js
           node --check migration/backend/server.mjs
+          node --check migration/backend/postgres-bucket.mjs
           node --test migration/backend/*.test.mjs
       - name: Build original After Dark UI
         run: |
