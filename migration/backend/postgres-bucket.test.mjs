@@ -41,3 +41,19 @@ test('list uses stable cursor pagination without false truncation',async()=>{
  assert.equal(second.cursor,undefined);
  assert.equal(calls[0].args[2],3);
 });
+
+
+test('bucket rejects invalid revision tokens without changing storage',async()=>{
+ let calls=0;
+ const bucket=postgresBucket({async query(){calls++;return {rows:[{revision:1}]};}});
+ assert.equal(await bucket.put('planner/queue-v1','[]',{onlyIf:{etagMatches:'invalid'}}),null);
+ assert.equal(await bucket.put('planner/queue-v1','[]',{onlyIf:{etagMatches:'0'}}),null);
+ assert.equal(calls,0);
+});
+
+test('bucket limits pagination size to prevent unbounded queue reads',async()=>{
+ let limit;
+ const bucket=postgresBucket({async query(_sql,args){limit=args[2];return {rows:[]};}});
+ await bucket.list({prefix:'planner/',limit:999999});
+ assert.equal(limit,1001);
+});
