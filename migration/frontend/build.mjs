@@ -18,6 +18,8 @@ const santaHat='<g transform="rotate(-13 246 133)"><path d="M108 166 Q154 34 291
 const christmasIcon=icon.replace('</svg>',santaHat+'</svg>');
 fs.writeFileSync(path.join(output,'icon.svg'),christmasIcon);
 fs.writeFileSync(path.join(output,'icon-christmas.svg'),christmasIcon);
+// The former Sites build referenced PNG icons that are not present in this repository.
+// Use the generated SVG consistently instead of leaving broken image references.
 const iconsDir=path.join(output,'brand');fs.mkdirSync(iconsDir,{recursive:true});
 const brands={
  facebook:['#1877F2','<path fill="white" d="M19 6h-3c-2 0-3 1-3 3v3h5l-.8 5H13v13H8V17H4v-5h4V9c0-5 3-8 8-8h3z"/>'],
@@ -37,7 +39,7 @@ fs.writeFileSync(path.join(output,'sw.js'), `self.addEventListener('install',()=
 // Avoid advertising an unusable sign-in flow until OIDC is implemented.
 const indexFile=path.join(output,'index.html');
 if(fs.existsSync(indexFile)){
- const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Christmas Staging</title>').replace('<link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png">','<link rel="apple-touch-icon" href="/icon-christmas.svg">');
+ const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Christmas Staging</title>').replace(/<link rel="apple-touch-icon"[^>]*>/,'<link rel="apple-touch-icon" href="/icon-christmas.svg">');
  fs.writeFileSync(indexFile,html);
 }
 fs.writeFileSync(path.join(output,'migration-status.json'),JSON.stringify({release:'migration-vercel-staging',frontend:'existing-customer-react',backend:'not-connected',productionUnchanged:true}));
