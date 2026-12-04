@@ -21,7 +21,7 @@ const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'https://afterdark-virid
 const supabaseUrl=process.env.SUPABASE_URL?.replace(/\/$/,'');
 const supabaseKey=process.env.SUPABASE_PUBLISHABLE_KEY;
 async function authenticatedIdentity(req){
- const token=/^Bearer (\\S+)$/i.exec(req.headers.authorization||'')?.[1];
+ const token=/^Bearer (\S+)$/i.exec(req.headers.authorization||'')?.[1];
  if(!token||!supabaseUrl||!supabaseKey)return null;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
  try{
