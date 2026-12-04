@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {postgresBucket} from './postgres-bucket.mjs';
+import {socialConnections} from './social-connect.mjs';
 
 let database;
 let lastStorageFailure = 'not_checked';
@@ -74,6 +75,27 @@ const server = http.createServer(async (req,res)=>{
       const archive=Object.fromEntries(['facebook','instagram','youtube'].map(channel=>[channel,rows.find(row=>row.channel===channel)?.count||0]));
       return json(res,200,{archive,total:Object.values(archive).reduce((a,b)=>a+b,0),publishingEnabled:false,cutoverEnabled:false,requestId:id},origin);
     }catch{return json(res,503,{error:'inventory_unavailable',requestId:id},origin);}
+  }
+  // Fresh provider authorization; no existing production credentials are accessed.
+  const callbackMatch=/^\/api\/v1\/social\/callback\/(meta|youtube)$/.exec(path);
+  if(req.method==='GET'&&callbackMatch){
+    try{
+      const params=new URL(req.url,'http://localhost').searchParams;
+      const social=socialConnections({bucket:await storageBucket()});
+      await social.complete(callbackMatch[1],params.get('state'),params.get('code'));
+      return json(res,200,{message:'Account verified in staging. Return to After Dark and refresh connections. Publishing remains disabled.'},origin);
+    }catch{return json(res,400,{error:'authorization_failed',message:'Return to After Dark and retry the official connection flow.'},origin);}
+  }
+  const startMatch=/^\/api\/v1\/social\/start\/(meta|youtube)$/.exec(path);
+  if(req.method==='GET'&&path==='/api/v1/social/status'||req.method==='POST'&&startMatch){
+    const identity=await authenticatedIdentity(req);
+    if(!identity)return json(res,401,{error:'authentication_required',requestId:id},origin);
+    if(await identityRole(identity.id)!=='admin')return json(res,403,{error:'admin_required',requestId:id},origin);
+    try{
+      const social=socialConnections({bucket:await storageBucket()});
+      if(startMatch)return json(res,200,{authorizationUrl:await social.start(startMatch[1],identity.id),publishingEnabled:false},origin);
+      return json(res,200,{connections:await social.status(identity.id),publishingEnabled:false},origin);
+    }catch{return json(res,503,{error:'provider_configuration_required',requestId:id},origin);}
   }
   // Staging-only durable queue: authenticated per-user records, no social delivery.
   if(path==='/api/v1/queue' && (req.method==='GET'||req.method==='POST')){
