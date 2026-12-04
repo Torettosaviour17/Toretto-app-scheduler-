@@ -30,9 +30,11 @@ export function postgresBucket(db) {
       return revision==null?null:{etag:String(revision)};
     },
     async delete(key) {await db.query('delete from after_dark.objects where key=$1',[key]);},
-    async list({prefix='',limit=1000}={}) {
-      const {rows}=await db.query('select key,revision from after_dark.objects where left(key,length($1))=$1 order by key limit $2',[prefix,Math.min(Math.max(1,limit),1000)]);
-      return {objects:rows.map(r=>({key:r.key,etag:String(r.revision)})),truncated:rows.length>=limit};
+    async list({prefix='',limit=1000,cursor}={}) {
+      const size=Math.min(Math.max(1,Number(limit)||1000),1000);
+      const {rows}=await db.query('select key,revision from after_dark.objects where left(key,length($1))=$1 and key > $2 order by key limit $3',[prefix,cursor||'',size+1]);
+      const page=rows.slice(0,size),truncated=rows.length>size;
+      return {objects:page.map(r=>({key:r.key,etag:String(r.revision)})),truncated,cursor:truncated?page.at(-1).key:undefined};
     }
   };
 }
