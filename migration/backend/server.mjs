@@ -1,6 +1,19 @@
 import {configured} from '../../publish.js';
 import http from 'node:http';
 import {randomUUID} from 'node:crypto';
+import {postgresBucket} from './postgres-bucket.mjs';
+
+let database;
+async function storageCheck(){
+  if(!process.env.DATABASE_URL)return false;
+  try {
+    if(!database){const {default:pg}=await import('pg');database=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:3000,ssl:process.env.PGSSLMODE==='disable'?false:{rejectUnauthorized:true}});}
+    const {rows}=await database.query("select to_regclass('after_dark.objects') is not null as ready");
+    return rows[0]?.ready===true;
+  } catch(error){console.error('Storage readiness check failed:',error.code||error.name);return false;}
+}
+export async function storageBucket(){if(!await storageCheck())throw new Error('Database not ready');return postgresBucket(database);}
+
 
 const port = Number(process.env.PORT || 10000);
 const started = new Date().toISOString();
@@ -11,14 +24,14 @@ const json = (res,status,data,origin) => {
   if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, OPTIONS';headers['access-control-allow-headers']='Content-Type';}
   res.writeHead(status,headers);res.end(JSON.stringify(data));
 };
-const server = http.createServer((req,res)=>{
+const server = http.createServer(async (req,res)=>{
   const origin = req.headers.origin || '';
   const id = randomUUID();
   let path;
   try {path = new URL(req.url,'http://localhost').pathname;} catch {return json(res,400,{error:'invalid_url',requestId:id},origin);}
   if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
   if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,requestId:id},origin);
-  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) return json(res,503,{status:'migration_pending',capabilities:capabilities(),requestId:id},origin);
+  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,503,{status:'migration_pending',storageConnected:storage,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
   if(req.method==='GET' && path==='/api/v1/capabilities') return json(res,200,{service:'after-dark-api-staging',capabilities:capabilities(),readOnly:true,requestId:id},origin);
   if(path.startsWith('/api/')) return json(res,503,{error:'migration_not_ready',message:'Publishing, accounts and queue operations are disabled until verified authentication and durable storage are connected.',requestId:id},origin);
   return json(res,404,{error:'not_found',requestId:id},origin);
