@@ -18,8 +18,9 @@ const port = Number(process.env.PORT || 10000);
 const started = new Date().toISOString();
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'https://afterdark-virid-seven.vercel.app,https://afterdark-n8c3he9jq-torettos-projects.vercel.app').split(',').map(s=>s.trim()).filter(Boolean);
 const capabilities = () => Object.freeze({authentication:false,database:false,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
+const deploymentRevision=process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null;
 const json = (res,status,data,origin) => {
-  const headers = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
+  const headers = {'x-after-dark-revision':deploymentRevision||'unknown','content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
   if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, OPTIONS';headers['access-control-allow-headers']='Content-Type';}
   res.writeHead(status,headers);res.end(JSON.stringify(data));
 };
@@ -29,7 +30,7 @@ const server = http.createServer(async (req,res)=>{
   let path;
   try {path = new URL(req.url,'http://localhost').pathname;} catch {return json(res,400,{error:'invalid_url',requestId:id},origin);}
   if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
-  if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,revision:process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null,requestId:id},origin);
+  if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,revision:deploymentRevision,requestId:id},origin);
   if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,503,{status:'migration_pending',storageConnected:storage,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
   if(req.method==='GET' && path==='/api/v1/capabilities') {const storage=await storageCheck();return json(res,200,{service:'after-dark-api-staging',capabilities:{...capabilities(),database:storage},readOnly:true,requestId:id},origin);}
   if(path.startsWith('/api/')) return json(res,503,{error:'migration_not_ready',message:'Publishing, accounts and queue operations are disabled until verified authentication and durable storage are connected.',requestId:id},origin);
