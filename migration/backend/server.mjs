@@ -3,14 +3,17 @@ import {randomUUID} from 'node:crypto';
 import {postgresBucket} from './postgres-bucket.mjs';
 
 let database;
+let lastStorageFailure = 'not_checked';
 async function storageCheck(){
-  if(!process.env.DATABASE_URL)return false;
-  if(!/^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL))return false;
+  if(!process.env.DATABASE_URL){lastStorageFailure='database_url_missing';return false;}
+  if(!/^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL)){lastStorageFailure='database_url_invalid';return false;}
   try {
     if(!database){const {default:pg}=await import('pg');database=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:3000,ssl:{rejectUnauthorized:true,...(process.env.SUPABASE_DB_CA_CERT?{ca:process.env.SUPABASE_DB_CA_CERT.replace(/\\n/g,'\n')}: {})}});}
     const {rows}=await database.query("select to_regclass('after_dark.objects') is not null as ready");
+    lastStorageFailure=rows[0]?.ready===true?null:'schema_missing';
     return rows[0]?.ready===true;
-  } catch(error){console.error('Storage readiness check failed:',error.code||error.name);return false;}
+  } catch(error){lastStorageFailure=error.code==='ENOTFOUND'?'database_host_unreachable':error.code==='28P01'?'database_credentials_rejected':error.code==='SELF_SIGNED_CERT_IN_CHAIN'||error.code==='UNABLE_TO_VERIFY_LEAF_SIGNATURE'?'database_tls_untrusted':'database_connection_failed';
+    console.error('Storage readiness check failed:',error.code||error.name);return false;}
 }
 export async function storageBucket(){if(!await storageCheck())throw new Error('Database not ready');return postgresBucket(database);}
 
@@ -52,7 +55,7 @@ const server = http.createServer(async (req,res)=>{
   try {path = new URL(req.url,'http://localhost').pathname;} catch {return json(res,400,{error:'invalid_url',requestId:id},origin);}
   if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
   if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,revision:deploymentRevision,requestId:id},origin);
-  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,storage?200:503,{status:storage?'storage_ready':'migration_pending',storageConnected:storage,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
+  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,storage?200:503,{status:storage?'storage_ready':'migration_pending',storageConnected:storage,storageIssue:storage?null:lastStorageFailure,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
   if(req.method==='GET' && path==='/api/v1/capabilities') {const storage=await storageCheck();return json(res,200,{service:'after-dark-api-staging',capabilities:{...capabilities(),database:storage},readOnly:true,requestId:id},origin);}
   if(req.method==='GET'&&path==='/api/v1/me'){
     const identity=await authenticatedIdentity(req);
