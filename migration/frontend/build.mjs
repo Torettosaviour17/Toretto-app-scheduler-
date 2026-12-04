@@ -10,5 +10,6 @@ run(path.join(root,'node_modules/.bin/vite'),['build','customer','--outDir',outp
 const copy=(from,to)=>fs.cpSync(from,to,{recursive:true});
 const publicDir=path.join(root,'customer/public');
 if(fs.existsSync(publicDir))copy(publicDir,output);
+fs.writeFileSync(path.join(output,'sw.js'), `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));`);
 fs.writeFileSync(path.join(output,'migration-status.json'),JSON.stringify({release:'migration-vercel-staging',frontend:'existing-customer-react',backend:'not-connected',productionUnchanged:true}));
 console.log('After Dark existing customer React frontend built for Vercel staging.');
