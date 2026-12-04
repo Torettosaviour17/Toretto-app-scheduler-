@@ -196,6 +196,25 @@ async function handle(request,env){
   if(path==='/api/build-info'&&request.method==='GET')return json({release:'after-dark-x-mobile-20261203-r2',features:['owner-x-oauth','mobile-nav-fixed'],source:'github-main'});
   if(request.method==='GET' && ['/', '/owner'].includes(path))return new Response(PAGE,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store', 'X-After-Dark-Release':'after-dark-x-mobile-20261203-r2'}});
   if(!env.BUCKET)return json({error:'Queue storage is unavailable'},503);
+  // Owner-only, read-only export of non-secret bucket records for migration.
+  // Deliberately excludes credentials, OAuth tokens, session material and binary media.
+  // Cursor is a bucket key; consumers can page without asking the owner to copy rows.
+  if(path==='/api/migration/export' && request.method==='GET'){
+    if(!owner)return json({error:'Owner sign-in required'},403);
+    const cursor=url.searchParams.get('cursor')||'';
+    if(cursor.length>1024)return json({error:'Invalid cursor'},400);
+    const page=await env.BUCKET.list({limit:100,cursor:cursor||undefined});
+    const blocked=/(token|secret|credential|session|oauth|auth|password|private|fb\\/|instagram\\/|youtube\\/|x\\/)/i;
+    const objects=[];
+    for(const entry of page.objects||[]){
+      if(blocked.test(entry.key)||entry.key.startsWith('media/'))continue;
+      const object=await env.BUCKET.get(entry.key);
+      if(!object||object.size>1024*1024)continue;
+      const value=await object.text();
+      objects.push({key:entry.key,value});
+    }
+    return new Response(JSON.stringify({objects,cursor:page.truncated?page.cursor:null,hasMore:Boolean(page.truncated),scope:'non_secret_text_only'}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  }
   if(path==='/api/admin')return owner?adminRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/drafts')return owner?ownerDraftRoute(request,env,url):json({error:'Owner sign-in required'},403);
   if(path==='/api/whatsapp')return owner?waOwnerRoute(request,env,url):json({error:'Owner sign-in required'},403);
