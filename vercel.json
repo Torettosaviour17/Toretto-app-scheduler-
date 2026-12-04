@@ -1,7 +1,13 @@
 {
   "version": 2,
-  "framework": null,
-  "installCommand": "npm --prefix hosted ci",
-  "buildCommand": "node migration/frontend/build.mjs",
-  "outputDirectory": "migration/frontend/dist"
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "node ../migration/frontend/build.mjs",
+  "outputDirectory": "../migration/frontend/dist",
+  "rewrites": [
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
 }
