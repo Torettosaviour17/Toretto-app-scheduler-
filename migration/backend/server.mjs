@@ -78,8 +78,8 @@ const server = http.createServer(async (req,res)=>{
     try{
       for await(const chunk of req){bytes+=chunk.length;if(bytes>65536)return json(res,413,{error:'request_too_large',requestId:id},origin);chunks.push(chunk);}
       const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      if(!input||typeof input!=='object'||typeof input.caption!=='string'||input.caption.length<1||input.caption.length>2200||!['facebook','instagram','youtube'].includes(input.channel)||typeof input.at!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T/.test(input.at)||!Number.isFinite(Date.parse(input.at))||Date.parse(input.at)<=Date.now())return json(res,400,{error:'invalid_schedule',requestId:id},origin);
-      if(input.media!==undefined&&(typeof input.media!=='string'||input.media.length>2048||!/^https:\\/\\//.test(input.media)))return json(res,400,{error:'invalid_media',requestId:id},origin);
+      if(!input||typeof input!=='object'||typeof input.caption!=='string'||input.caption.length<1||input.caption.length>2200||!['facebook','instagram','youtube'].includes(input.channel)||typeof input.at!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(input.at)||!Number.isFinite(Date.parse(input.at))||Date.parse(input.at)<=Date.now())return json(res,400,{error:'invalid_schedule',requestId:id},origin);
+      if(input.media!==undefined&&(typeof input.media!=='string'||input.media.length>2048||!/^https:\/\//.test(input.media)))return json(res,400,{error:'invalid_media',requestId:id},origin);
       for(let attempt=0;attempt<4;attempt++){
         const record=await bucket.get(key),items=record?await record.json():[];
         if(!Array.isArray(items)||items.length>=1000)return json(res,409,{error:'queue_limit_reached',requestId:id},origin);
