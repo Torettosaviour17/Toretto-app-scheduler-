@@ -1,4 +1,3 @@
-import {configured} from '../../publish.js';
 import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {postgresBucket} from './postgres-bucket.mjs';
@@ -18,7 +17,7 @@ export async function storageBucket(){if(!await storageCheck())throw new Error('
 const port = Number(process.env.PORT || 10000);
 const started = new Date().toISOString();
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'https://afterdark-virid-seven.vercel.app,https://afterdark-n8c3he9jq-torettos-projects.vercel.app').split(',').map(s=>s.trim()).filter(Boolean);
-const capabilities = () => Object.freeze({authentication:false,database:false,facebook:configured('facebook'),instagram:configured('instagram'),x:configured('x'),youtube:false,scheduler:false});
+const capabilities = () => Object.freeze({authentication:false,database:false,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
 const json = (res,status,data,origin) => {
   const headers = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
   if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, OPTIONS';headers['access-control-allow-headers']='Content-Type';}
@@ -32,7 +31,7 @@ const server = http.createServer(async (req,res)=>{
   if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
   if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,requestId:id},origin);
   if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,503,{status:'migration_pending',storageConnected:storage,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
-  if(req.method==='GET' && path==='/api/v1/capabilities') return json(res,200,{service:'after-dark-api-staging',capabilities:capabilities(),readOnly:true,requestId:id},origin);
+  if(req.method==='GET' && path==='/api/v1/capabilities') {const storage=await storageCheck();return json(res,200,{service:'after-dark-api-staging',capabilities:{...capabilities(),database:storage},readOnly:true,requestId:id},origin);}
   if(path.startsWith('/api/')) return json(res,503,{error:'migration_not_ready',message:'Publishing, accounts and queue operations are disabled until verified authentication and durable storage are connected.',requestId:id},origin);
   return json(res,404,{error:'not_found',requestId:id},origin);
 });
