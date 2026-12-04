@@ -7,7 +7,7 @@ async function storageCheck(){
   if(!process.env.DATABASE_URL)return false;
   if(!/^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL))return false;
   try {
-    if(!database){const {default:pg}=await import('pg');database=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:3000,ssl:process.env.PGSSLMODE==='disable'?false:{rejectUnauthorized:true}});}
+    if(!database){const {default:pg}=await import('pg');database=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:3000,ssl:{rejectUnauthorized:true,...(process.env.SUPABASE_DB_CA_CERT?{ca:process.env.SUPABASE_DB_CA_CERT.replace(/\\n/g,'\n')}: {})}});}
     const {rows}=await database.query("select to_regclass('after_dark.objects') is not null as ready");
     return rows[0]?.ready===true;
   } catch(error){console.error('Storage readiness check failed:',error.code||error.name);return false;}
