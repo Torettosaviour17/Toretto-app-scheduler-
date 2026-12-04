@@ -12,9 +12,9 @@ const publicDir=path.join(root,'customer/public');
 if(fs.existsSync(publicDir))copy(publicDir,output);
 // The Sites worker serves these assets dynamically in production. Vercel is
 // static hosting, so materialize equivalent local files at build time.
-const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#11151e"/><circle cx="256" cy="256" r="156" fill="#c7f478"/><path d="M256 100a156 156 0 0 1 0 312z" fill="#343e28"/><circle cx="256" cy="256" r="54" fill="#11151e"/></svg>';
-// Staging-only seasonal branding: distinct from the live Sites app.
-const santaHat='<g transform="rotate(-13 246 133)"><path d="M108 166 Q154 34 291 30 Q349 28 389 84 Q333 68 302 116 L288 171Z" fill="#dc293d" stroke="#921d2c" stroke-width="7"/><path d="M104 150 Q200 132 307 151 Q324 155 321 181 Q319 203 294 204 L119 203 Q91 197 91 176 Q91 157 104 150Z" fill="#fffaf2"/><circle cx="388" cy="85" r="35" fill="#fffaf2"/></g>';
+// Faithful vector recreation of the owner's original lime circular After Dark mark.
+const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="105" fill="#15181e"/><path d="M256 73 A183 183 0 1 0 256 439 L256 348 A92 92 0 1 1 256 164Z" fill="#c7f478"/><path d="M256 73 A183 183 0 0 1 256 439 L256 348 A92 92 0 0 0 256 164Z" fill="#343e28"/><circle cx="256" cy="256" r="67" fill="#15181e"/></svg>';
+const santaHat='<g transform="translate(18 -20) rotate(10 280 126)"><path d="M182 154 Q202 34 319 34 Q373 35 405 103 Q369 88 343 119 L320 170Z" fill="#d92d40" stroke="#9d1b2e" stroke-width="6"/><path d="M175 146 Q250 125 331 147 Q351 157 340 181 Q331 198 309 195 L193 193 Q160 188 166 164Z" fill="#fffaf2"/><circle cx="407" cy="106" r="32" fill="#fffaf2"/></g>';
 const christmasIcon=icon.replace('</svg>',santaHat+'</svg>');
 fs.writeFileSync(path.join(output,'icon.svg'),christmasIcon);
 fs.writeFileSync(path.join(output,'icon-christmas.svg'),christmasIcon);
