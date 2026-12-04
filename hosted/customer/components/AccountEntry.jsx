@@ -2,7 +2,7 @@ import {Shell} from './Shell.jsx';
 import {StagingAccountEntry} from './StagingAccountEntry.jsx';
 
 export function AccountEntry({create}) {
-  const staging = location.hostname.includes('after-dark-migration-staging');
+  const staging = location.hostname.endsWith('.vercel.app');
   if (staging) return <StagingAccountEntry create={create}/>;
   const title = create ? 'Create your After Dark account' : 'Sign in to After Dark';
   const description = create
