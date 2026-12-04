@@ -5,6 +5,7 @@ export async function copySnapshot(source,destination,{prefix='',limit=1000,dryR
   if(!source||!destination||typeof source.list!=='function'||typeof source.get!=='function'||typeof destination.get!=='function'||typeof destination.put!=='function')throw new TypeError('Source and destination bucket adapters required');
   const seen=new Set(),report={dryRun,scanned:0,identical:0,copied:0,planned:0,conflicts:[],errors:[]};
   let cursor;
+  const cursors=new Set();
   do {
     const page=await source.list({prefix,limit,cursor});
     for(const {key} of page.objects){
@@ -24,7 +25,8 @@ export async function copySnapshot(source,destination,{prefix='',limit=1000,dryR
       report.copied++;
     }
     if(!page.truncated)break;
-    if(!page.cursor||page.cursor===cursor)throw new Error('Source pagination cursor invalid');
+    if(!page.cursor||cursors.has(page.cursor))throw new Error('Source pagination cursor invalid or repeated');
+    cursors.add(page.cursor);
     cursor=page.cursor;
   }while(true);
   return report;
