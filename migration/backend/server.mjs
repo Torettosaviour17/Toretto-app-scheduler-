@@ -46,7 +46,7 @@ const capabilities = () => Object.freeze({authentication:Boolean(supabaseUrl&&su
 const deploymentRevision=process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null;
 const json = (res,status,data,origin) => {
   const headers = {'x-after-dark-revision':deploymentRevision||'unknown','content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
-  if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, OPTIONS';headers['access-control-allow-headers']='Content-Type, Authorization';}
+  if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, POST, OPTIONS';headers['access-control-allow-headers']='Content-Type, Authorization';}
   res.writeHead(status,headers);res.end(JSON.stringify(data));
 };
 const server = http.createServer(async (req,res)=>{
@@ -63,6 +63,32 @@ const server = http.createServer(async (req,res)=>{
     if(!identity)return json(res,401,{error:'authentication_required',requestId:id},origin);
     const storage=await storageCheck();
     return json(res,200,{user:identity,role:await identityRole(identity.id),storageConnected:storage,publishingEnabled:false,requestId:id},origin);
+  }
+  // Staging-only durable queue: authenticated per-user records, no social delivery.
+  if(path==='/api/v1/queue' && (req.method==='GET'||req.method==='POST')){
+    const identity=await authenticatedIdentity(req);
+    if(!identity)return json(res,401,{error:'authentication_required',requestId:id},origin);
+    if(!await storageCheck())return json(res,503,{error:'storage_unavailable',requestId:id},origin);
+    const bucket=postgresBucket(database),key='staging/queue/'+identity.id;
+    if(req.method==='GET'){
+      const record=await bucket.get(key);
+      return json(res,200,{items:record?await record.json():[],revision:record?.etag||null,publishingEnabled:false,requestId:id},origin);
+    }
+    const chunks=[];let bytes=0;
+    try{
+      for await(const chunk of req){bytes+=chunk.length;if(bytes>65536)return json(res,413,{error:'request_too_large',requestId:id},origin);chunks.push(chunk);}
+      const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if(!input||typeof input!=='object'||typeof input.caption!=='string'||input.caption.length<1||input.caption.length>2200||!['facebook','instagram','youtube'].includes(input.channel)||typeof input.at!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T/.test(input.at)||!Number.isFinite(Date.parse(input.at))||Date.parse(input.at)<=Date.now())return json(res,400,{error:'invalid_schedule',requestId:id},origin);
+      if(input.media!==undefined&&(typeof input.media!=='string'||input.media.length>2048||!/^https:\\/\\//.test(input.media)))return json(res,400,{error:'invalid_media',requestId:id},origin);
+      for(let attempt=0;attempt<4;attempt++){
+        const record=await bucket.get(key),items=record?await record.json():[];
+        if(!Array.isArray(items)||items.length>=1000)return json(res,409,{error:'queue_limit_reached',requestId:id},origin);
+        const item={id:randomUUID(),channel:input.channel,caption:input.caption,at:new Date(input.at).toISOString(),media:input.media||null,status:'staging_only',createdAt:new Date().toISOString()};
+        const result=await bucket.put(key,JSON.stringify([...items,item]),{onlyIf:record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}});
+        if(result)return json(res,201,{item,revision:result.etag,publishingEnabled:false,requestId:id},origin);
+      }
+      return json(res,409,{error:'queue_conflict_retry',requestId:id},origin);
+    }catch{return json(res,400,{error:'invalid_request',requestId:id},origin);}
   }
   if(path.startsWith('/api/')) return json(res,503,{error:'migration_not_ready',message:'Publishing, accounts and queue operations are disabled until verified authentication and durable storage are connected.',requestId:id},origin);
   return json(res,404,{error:'not_found',requestId:id},origin);
