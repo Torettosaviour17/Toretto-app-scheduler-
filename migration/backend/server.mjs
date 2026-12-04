@@ -64,6 +64,17 @@ const server = http.createServer(async (req,res)=>{
     const storage=await storageCheck();
     return json(res,200,{user:identity,role:await identityRole(identity.id),storageConnected:storage,publishingEnabled:false,requestId:id},origin);
   }
+  // Administrative reconciliation inventory, never a publishing queue.
+  if(req.method==='GET'&&path==='/api/v1/admin/migration'){
+    const identity=await authenticatedIdentity(req);
+    if(!identity)return json(res,401,{error:'authentication_required',requestId:id},origin);
+    if(await identityRole(identity.id)!=='admin')return json(res,403,{error:'admin_required',requestId:id},origin);
+    try{
+      const {rows}=await database.query("select split_part(key,'/',3) as channel,count(*)::int as count from after_dark.objects where key like 'migration/imported-posts/%' and split_part(key,'/',3) in ('facebook','instagram','youtube') group by 1 order by 1");
+      const archive=Object.fromEntries(['facebook','instagram','youtube'].map(channel=>[channel,rows.find(row=>row.channel===channel)?.count||0]));
+      return json(res,200,{archive,total:Object.values(archive).reduce((a,b)=>a+b,0),publishingEnabled:false,cutoverEnabled:false,requestId:id},origin);
+    }catch{return json(res,503,{error:'inventory_unavailable',requestId:id},origin);}
+  }
   // Staging-only durable queue: authenticated per-user records, no social delivery.
   if(path==='/api/v1/queue' && (req.method==='GET'||req.method==='POST')){
     const identity=await authenticatedIdentity(req);

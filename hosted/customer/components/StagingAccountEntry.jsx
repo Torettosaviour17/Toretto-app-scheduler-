@@ -22,6 +22,7 @@ async function authRequest(path,payload){
 export function StagingAccountEntry({create}){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState('');
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
+ const [archive,setArchive]=useState(null),[role,setRole]=useState(null);
  const [token,setToken]=useState(''),[caption,setCaption]=useState(''),[channel,setChannel]=useState('facebook'),[at,setAt]=useState(''),[media,setMedia]=useState(''),[queue,setQueue]=useState([]);
  async function refreshQueue(accessToken=token){if(!accessToken)return;const response=await fetch(api+'/api/v1/queue',{headers:{Authorization:'Bearer '+accessToken}});const result=await response.json();if(!response.ok)throw Error(result.error||'Queue unavailable');setQueue(result.items||[]);}
  async function saveSchedule(event){event.preventDefault();setBusy(true);setError('');try{const response=await fetch(api+'/api/v1/queue',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({caption,channel,at:new Date(at).toISOString(),...(media?{media}: {})})});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not save');await refreshQueue();setNotice('Saved to staging queue only. This will NOT publish to social media.');setCaption('');}catch(e){setError(e.message)}finally{setBusy(false)}}
@@ -36,6 +37,11 @@ export function StagingAccountEntry({create}){
     const verified=await verifyBackend(result.access_token);
     sessionStorage.setItem('after_dark_staging_session',JSON.stringify({access_token:result.access_token,refresh_token:result.refresh_token,expires_at:Math.floor(Date.now()/1000)+(result.expires_in||3600)}));
     setToken(result.access_token);
+    setRole(verified.role);
+    if(verified.role==='admin'){
+     const inventory=await fetch(api+'/api/v1/admin/migration',{headers:{Authorization:'Bearer '+result.access_token}});
+     if(inventory.ok)setArchive(await inventory.json());
+    }
     await refreshQueue(result.access_token);
     setNotice('Signed in and connected to Render as '+(verified.user.email||'your account')+'. Publishing remains disabled until migration checks finish.');
    }
@@ -64,6 +70,7 @@ export function StagingAccountEntry({create}){
    </form>
    {!configured&&<p role="status" className="muted">Account registration will be available when the staging authentication configuration is connected.</p>}
    {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
+   {role==='admin'&&<section className="workspace-card" aria-label="Migration inventory"><h2>Migration inventory</h2><p>Read-only archive. Original publishing remains active.</p>{archive?<><p>{archive.total} imported records</p><ul>{Object.entries(archive.archive).map(([platform,count])=><li key={platform}>{platform}: {count}</li>)}</ul></>:<p>Inventory unavailable. Refresh after the staging backend is deployed.</p>}<p>Publishing and cutover remain disabled.</p></section>}
    {token&&<section className="workspace-card" aria-label="Staging scheduling test"><h2>Test scheduling (not live publishing)</h2><p>Posts saved here will not go to Facebook, Instagram or YouTube.</p><form onSubmit={saveSchedule}><label>Platform<select value={channel} onChange={e=>setChannel(e.target.value)}><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option></select></label><label>Caption<textarea required maxLength={2200} value={caption} onChange={e=>setCaption(e.target.value)}/></label><label>Future date and time<input type="datetime-local" required value={at} onChange={e=>setAt(e.target.value)}/></label><label>HTTPS media URL (optional)<input type="url" value={media} onChange={e=>setMedia(e.target.value)}/></label><button className="button primary" disabled={busy}>Save staging schedule</button></form><h3>Saved test posts ({queue.length})</h3><ul>{queue.slice(-10).map(item=><li key={item.id}>{item.channel}: {item.caption.slice(0,80)} — {item.status}</li>)}</ul></section>}
    <p className="muted">{create?<>Already registered? <a href="/signin">Sign in</a>.</>:<>New here? <a href="/create-account">Create an account</a>.</>}</p>
   </section>

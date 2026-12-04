@@ -23,6 +23,10 @@ test('staging API never claims publishing is ready', async t => {
   assert.equal(readiness.capabilities.facebook,false);
   assert.equal(readiness.capabilities.instagram,false);
   assert.equal(readiness.capabilities.youtube,false);
+  const archive=await fetch('http://127.0.0.1:'+port+'/api/v1/admin/migration');
+  assert.equal(archive.status,401);
+  const forged=await fetch('http://127.0.0.1:'+port+'/api/v1/admin/migration',{headers:{'oai-authenticated-user-email':'owner@example.com','X-Role':'admin'}});
+  assert.equal(forged.status,401);
   const disabled=await fetch('http://127.0.0.1:'+port+'/api/customer/waitlist');
   assert.equal(disabled.status,503);
   const blocked=await fetch('http://127.0.0.1:'+port+'/api/v1/capabilities',{headers:{Origin:'https://evil.example'}});
