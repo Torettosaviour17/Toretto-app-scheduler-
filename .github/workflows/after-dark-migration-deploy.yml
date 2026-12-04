@@ -5,6 +5,7 @@ on:
     paths:
       - 'hosted/**'
       - 'migration/**'
+      - 'publish.js'
       - '.github/workflows/after-dark-migration-deploy.yml'
   workflow_dispatch:
 
@@ -27,8 +28,11 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: hosted/package-lock.json
-      - name: Validate staging backend
-        run: node --check migration/backend/server.mjs
+      - name: Validate existing publisher and staging API
+        run: |
+          node --check publish.js
+          node --check migration/backend/server.mjs
+          node --test migration/backend/server.test.mjs
       - name: Build original After Dark UI
         run: |
           cd hosted
