@@ -11,6 +11,10 @@ test('staging API never claims publishing is ready', async t => {
     try {response=await fetch('http://127.0.0.1:'+port+'/health');break;}catch{await new Promise(r=>setTimeout(r,100));}
   }
   assert.equal(response?.status,200);
+  const health=await response.json();
+  assert.equal(health.service,'after-dark-api-staging');
+  assert.ok(Object.hasOwn(health,'revision'));
+  assert.equal(typeof health.started,'string');
   const ready=await fetch('http://127.0.0.1:'+port+'/api/v1/ready');
   assert.equal(ready.status,503);
   const readiness=await ready.json();
