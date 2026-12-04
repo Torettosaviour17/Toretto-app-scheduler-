@@ -1,8 +1,9 @@
 import {Shell} from './Shell.jsx';
+import {StagingAccountEntry} from './StagingAccountEntry.jsx';
 
 export function AccountEntry({create}) {
   const staging = location.hostname.includes('after-dark-migration-staging');
-  if (staging) return <Shell navigation={<nav><a href="/">Home</a></nav>}><section className="account-entry workspace-card"><h1>Account sign-in is being connected</h1><p>This is the separate After Dark staging PWA. The original ChatGPT Sites sign-in cannot securely authenticate this Vercel deployment. Login and publishing remain disabled until the new authentication integration is verified.</p><a className="button quiet" href="/">Back to preview</a></section></Shell>;
+  if (staging) return <StagingAccountEntry create={create}/>;
   const title = create ? 'Create your After Dark account' : 'Sign in to After Dark';
   const description = create
     ? 'Continue with ChatGPT, then enter your first and last names to join the waitlist.'
