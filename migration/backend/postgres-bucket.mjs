@@ -15,6 +15,10 @@ export function postgresBucket(db) {
         arrayBuffer:async()=>new TextEncoder().encode(row.payload).buffer
       };
     },
+    async head(key) {
+      const {rows}=await db.query('select revision from after_dark.objects where key=$1',[key]);
+      return rows[0]?{etag:String(rows[0].revision)}:null;
+    },
     async put(key,value,options={}) {
       const text=typeof value==='string'?value:value instanceof Uint8Array?new TextDecoder().decode(value):value instanceof ArrayBuffer?new TextDecoder().decode(new Uint8Array(value)):JSON.stringify(value);
       const onlyIf=options.onlyIf||{};
