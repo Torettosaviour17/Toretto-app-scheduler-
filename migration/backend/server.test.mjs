@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+
+test('staging API never claims publishing is ready', async t => {
+  const port=10000+Math.floor(Math.random()*30000);
+  const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('.',import.meta.url),env:{...process.env,PORT:String(port)},stdio:'ignore'});
+  t.after(()=>child.kill());
+  let response;
+  for(let i=0;i<40;i++){
+    try {response=await fetch('http://127.0.0.1:'+port+'/health');break;}catch{await new Promise(r=>setTimeout(r,100));}
+  }
+  assert.equal(response?.status,200);
+  const ready=await fetch('http://127.0.0.1:'+port+'/api/v1/ready');
+  assert.equal(ready.status,503);
+  assert.equal((await ready.json()).capabilities.authentication,false);
+  const disabled=await fetch('http://127.0.0.1:'+port+'/api/customer/waitlist');
+  assert.equal(disabled.status,503);
+  const blocked=await fetch('http://127.0.0.1:'+port+'/api/v1/capabilities',{headers:{Origin:'https://evil.example'}});
+  assert.equal(blocked.headers.get('access-control-allow-origin'),null);
+  const allowed=await fetch('http://127.0.0.1:'+port+'/api/v1/capabilities',{headers:{Origin:'https://afterdark-virid-seven.vercel.app'}});
+  assert.equal(allowed.headers.get('access-control-allow-origin'),'https://afterdark-virid-seven.vercel.app');
+});
