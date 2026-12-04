@@ -18,11 +18,31 @@ export async function storageBucket(){if(!await storageCheck())throw new Error('
 const port = Number(process.env.PORT || 10000);
 const started = new Date().toISOString();
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'https://afterdark-virid-seven.vercel.app,https://afterdark-n8c3he9jq-torettos-projects.vercel.app').split(',').map(s=>s.trim()).filter(Boolean);
+const supabaseUrl=process.env.SUPABASE_URL?.replace(/\\/$/,'');
+const supabaseKey=process.env.SUPABASE_PUBLISHABLE_KEY;
+async function authenticatedIdentity(req){
+ const token=/^Bearer (\\S+)$/i.exec(req.headers.authorization||'')?.[1];
+ if(!token||!supabaseUrl||!supabaseKey)return null;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ try{
+  const response=await fetch(supabaseUrl+'/auth/v1/user',{headers:{authorization:'Bearer '+token,apikey:supabaseKey},signal:controller.signal});
+  if(!response.ok)return null;
+  const user=await response.json();
+  return /^[0-9a-f-]{36}$/i.test(user.id||'')?{id:user.id,email:user.email||null}:null;
+ }catch{return null}finally{clearTimeout(timer)}
+}
+async function identityRole(id){
+ if(!await storageCheck())return 'user';
+ try{
+  const {rows}=await database.query('select role from after_dark.account_roles where user_id=$1 limit 1',[id]);
+  return rows[0]?.role==='admin'?'admin':rows[0]?.role==='supervisor'?'supervisor':'user';
+ }catch{return 'user'}
+}
 const capabilities = () => Object.freeze({authentication:false,database:false,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
 const deploymentRevision=process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null;
 const json = (res,status,data,origin) => {
   const headers = {'x-after-dark-revision':deploymentRevision||'unknown','content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
-  if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, OPTIONS';headers['access-control-allow-headers']='Content-Type';}
+  if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, OPTIONS';headers['access-control-allow-headers']='Content-Type, Authorization';}
   res.writeHead(status,headers);res.end(JSON.stringify(data));
 };
 const server = http.createServer(async (req,res)=>{
@@ -34,6 +54,11 @@ const server = http.createServer(async (req,res)=>{
   if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,revision:deploymentRevision,requestId:id},origin);
   if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,503,{status:'migration_pending',storageConnected:storage,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
   if(req.method==='GET' && path==='/api/v1/capabilities') {const storage=await storageCheck();return json(res,200,{service:'after-dark-api-staging',capabilities:{...capabilities(),database:storage},readOnly:true,requestId:id},origin);}
+  if(req.method==='GET'&&path==='/api/v1/me'){
+    const identity=await authenticatedIdentity(req);
+    if(!identity)return json(res,401,{error:'authentication_required',requestId:id},origin);
+    return json(res,200,{user:identity,role:await identityRole(identity.id),publishingEnabled:false,requestId:id},origin);
+  }
   if(path.startsWith('/api/')) return json(res,503,{error:'migration_not_ready',message:'Publishing, accounts and queue operations are disabled until verified authentication and durable storage are connected.',requestId:id},origin);
   return json(res,404,{error:'not_found',requestId:id},origin);
 });
