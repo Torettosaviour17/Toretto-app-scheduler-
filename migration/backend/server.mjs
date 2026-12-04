@@ -1,11 +1,27 @@
 import http from 'node:http';
-const port=Number(process.env.PORT||10000);
-const started=new Date().toISOString();
-const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*'});res.end(JSON.stringify(data))};
-const server=http.createServer((req,res)=>{
- const path=new URL(req.url,'http://localhost').pathname;
- if(req.method==='GET'&&path==='/health')return json(res,200,{status:'ok',service:'after-dark-render-staging',started});
- if(req.method==='GET'&&path==='/ready')return json(res,503,{status:'migration_pending',database:false,authentication:false,providers:false,worker:false});
- return json(res,503,{error:'Migration staging backend: production API disabled until authentication, storage and provider connections are verified'});
+import {randomUUID} from 'node:crypto';
+
+const port = Number(process.env.PORT || 10000);
+const started = new Date().toISOString();
+const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'https://afterdark-virid-seven.vercel.app,https://afterdark-n8c3he9jq-torettos-projects.vercel.app').split(',').map(s=>s.trim()).filter(Boolean);
+const capabilities = Object.freeze({authentication:false,database:false,facebook:false,instagram:false,youtube:false,scheduler:false});
+const json = (res,status,data,origin) => {
+  const headers = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
+  if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, OPTIONS';headers['access-control-allow-headers']='Content-Type';}
+  res.writeHead(status,headers);res.end(JSON.stringify(data));
+};
+const server = http.createServer((req,res)=>{
+  const origin = req.headers.origin || '';
+  const id = randomUUID();
+  let path;
+  try {path = new URL(req.url,'http://localhost').pathname;} catch {return json(res,400,{error:'invalid_url',requestId:id},origin);}
+  if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
+  if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,requestId:id},origin);
+  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) return json(res,503,{status:'migration_pending',capabilities,requestId:id},origin);
+  if(req.method==='GET' && path==='/api/v1/capabilities') return json(res,200,{service:'after-dark-api-staging',capabilities,readOnly:true,requestId:id},origin);
+  if(path.startsWith('/api/')) return json(res,503,{error:'migration_not_ready',message:'Publishing, accounts and queue operations are disabled until verified authentication and durable storage are connected.',requestId:id},origin);
+  return json(res,404,{error:'not_found',requestId:id},origin);
 });
-server.listen(port,'0.0.0.0',()=>console.log('After Dark migration staging health service listening on',port));
+server.requestTimeout=15000;
+server.headersTimeout=10000;
+server.listen(port,'0.0.0.0',()=>console.log('After Dark staging API listening on',port));
