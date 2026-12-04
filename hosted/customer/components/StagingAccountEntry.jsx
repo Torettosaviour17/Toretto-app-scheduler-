@@ -4,6 +4,14 @@ import {Shell} from './Shell.jsx';
 const endpoint=import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/,'');
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const configured=Boolean(endpoint&&key);
+const api=import.meta.env.VITE_AFTER_DARK_API_URL?.replace(/\/$/,'');
+async function verifyBackend(accessToken){
+ if(!api)throw new Error('Backend API is not configured');
+ const response=await fetch(api+'/api/v1/me',{headers:{Authorization:'Bearer '+accessToken}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.user?.id)throw new Error(data.error||'Backend identity verification failed');
+ return data;
+}
 const headers=()=>({'Content-Type':'application/json',apikey:key});
 async function authRequest(path,payload){
  const response=await fetch(endpoint+'/auth/v1/'+path,{method:'POST',headers:headers(),body:JSON.stringify(payload)});
@@ -20,7 +28,12 @@ export function StagingAccountEntry({create}){
    const payload=create?{email,password,options:{data:{full_name:name}}}:{email,password};
    const result=await authRequest(create?'signup':'token?grant_type=password',payload);
    if(create){setNotice(result.session?'Account created. Please sign in to continue.':'Check your email to confirm your account, then sign in.');}
-   else{setNotice('Identity verified. Your secure workspace connection is being completed; publishing is not enabled yet.');}
+   else{
+    if(!result.access_token)throw new Error('Sign-in did not return an access token');
+    const verified=await verifyBackend(result.access_token);
+    sessionStorage.setItem('after_dark_staging_session',JSON.stringify({access_token:result.access_token,refresh_token:result.refresh_token,expires_at:Math.floor(Date.now()/1000)+(result.expires_in||3600)}));
+    setNotice('Signed in and connected to Render as '+(verified.user.email||'your account')+'. Publishing remains disabled until migration checks finish.');
+   }
   }catch(e){setError(e.message)}finally{setBusy(false)}
  }
  function oauth(provider){
