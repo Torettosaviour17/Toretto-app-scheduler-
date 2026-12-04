@@ -25,9 +25,9 @@ export function StagingAccountEntry({create}){
  async function submit(event){
   event.preventDefault();setBusy(true);setError('');setNotice('');
   try{
-   const payload=create?{email,password,options:{data:{full_name:name}}}:{email,password};
+   const payload=create?{email,password,data:{full_name:name}}:{email,password};
    const result=await authRequest(create?'signup':'token?grant_type=password',payload);
-   if(create){setNotice(result.session?'Account created. Please sign in to continue.':'Check your email to confirm your account, then sign in.');}
+   if(create){setNotice(result.access_token?'Account created. Please sign in to continue.':'Check your email to confirm your account, then sign in.');}
    else{
     if(!result.access_token)throw new Error('Sign-in did not return an access token');
     const verified=await verifyBackend(result.access_token);
