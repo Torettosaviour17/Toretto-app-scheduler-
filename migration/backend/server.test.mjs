@@ -13,7 +13,12 @@ test('staging API never claims publishing is ready', async t => {
   assert.equal(response?.status,200);
   const ready=await fetch('http://127.0.0.1:'+port+'/api/v1/ready');
   assert.equal(ready.status,503);
-  assert.equal((await ready.json()).capabilities.authentication,false);
+  const readiness=await ready.json();
+  assert.equal(readiness.capabilities.authentication,false);
+  assert.equal(readiness.capabilities.scheduler,false);
+  assert.equal(readiness.capabilities.facebook,false);
+  assert.equal(readiness.capabilities.instagram,false);
+  assert.equal(readiness.capabilities.youtube,false);
   const disabled=await fetch('http://127.0.0.1:'+port+'/api/customer/waitlist');
   assert.equal(disabled.status,503);
   const blocked=await fetch('http://127.0.0.1:'+port+'/api/v1/capabilities',{headers:{Origin:'https://evil.example'}});
