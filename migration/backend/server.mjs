@@ -9,9 +9,10 @@ async function storageCheck(){
   if(!/^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL)){lastStorageFailure='database_url_invalid';return false;}
   try {
     if(!database){const {default:pg}=await import('pg');database=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:3000,ssl:{rejectUnauthorized:true,...(process.env.SUPABASE_DB_CA_CERT?{ca:process.env.SUPABASE_DB_CA_CERT.replace(/\\n/g,'\n')}: {})}});}
-    const {rows}=await database.query("select to_regclass('after_dark.objects') is not null as ready");
-    lastStorageFailure=rows[0]?.ready===true?null:'schema_missing';
-    return rows[0]?.ready===true;
+    const {rows}=await database.query("select to_regclass('after_dark.objects') is not null as objects_ready, to_regclass('after_dark.account_roles') is not null as roles_ready, to_regprocedure('after_dark.compare_and_put(text,text,bigint,boolean)') is not null as writer_ready");
+    const ready=rows[0]?.objects_ready===true&&rows[0]?.roles_ready===true&&rows[0]?.writer_ready===true;
+    lastStorageFailure=ready?null:'schema_missing';
+    return ready;
   } catch(error){lastStorageFailure=error.code==='ENOTFOUND'?'database_host_unreachable':error.code==='28P01'?'database_credentials_rejected':error.code==='SELF_SIGNED_CERT_IN_CHAIN'||error.code==='UNABLE_TO_VERIFY_LEAF_SIGNATURE'?'database_tls_untrusted':'database_connection_failed';
     console.error('Storage readiness check failed:',error.code||error.name);return false;}
 }
