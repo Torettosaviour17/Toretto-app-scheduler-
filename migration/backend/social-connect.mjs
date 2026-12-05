@@ -21,7 +21,15 @@ export function socialConnections({bucket,env=process.env,send=fetch,now=Date.no
     if(provider==='youtube')Object.assign(params,{access_type:'offline',prompt:'consent',code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'});
     url.search=new URLSearchParams(params);return url.href;
   }
-  async function request(url,options){const r=await send(url,{...options,redirect:'error',signal:AbortSignal.timeout(15000)});const data=await r.json();if(!r.ok||data.error)throw Error('provider_verification_failed');return data;}
+  async function request(url,options){
+    const r=await send(url,{...options,redirect:'error',signal:AbortSignal.timeout(15000)});const data=await r.json();
+    if(!r.ok||data.error){
+      const known=['invalid_client','invalid_grant','redirect_uri_mismatch','invalid_scope','access_denied','unauthorized_client'];
+      if(typeof data.error==='string'&&known.includes(data.error))throw Error(data.error);
+      if(url.startsWith('https://www.googleapis.com/youtube/')&&r.status===403)throw Error('youtube_api_permission_denied');
+      throw Error('provider_verification_failed');
+    }return data;
+  }
   async function complete(provider,state,code){
     if(!ready(provider)||typeof state!=='string'||!/^[-_\w]{43}$/.test(state)||typeof code!=='string'||!code||code.length>4096)throw Error('invalid_callback');
     const stateKey='social-state/'+digest(state),record=await bucket.get(stateKey),pending=record&&await record.json();
@@ -36,9 +44,10 @@ export function socialConnections({bucket,env=process.env,send=fetch,now=Date.no
     let accounts,credentials;
     if(provider==='youtube'){
       if(!token.refresh_token)throw Error('offline_consent_required');
-      const result=await request('https://www.googleapis.com/youtube/v3/channels?part=id,snippet&mine=true',{headers});
-      accounts=(result.items||[]).map(c=>({id:c.id,name:c.snippet?.title}));
-      if(accounts.length!==1||accounts[0].id!==env.YOUTUBE_EXPECTED_CHANNEL_ID)throw Error('channel_verification_failed');
+      const result=await request('https://www.googleapis.com/youtube/v3/channels?part=id,snippet&mine=true&maxResults=50',{headers});
+      const channel=(result.items||[]).find(c=>c.id===env.YOUTUBE_EXPECTED_CHANNEL_ID?.trim());
+      if(!channel)throw Error('channel_verification_failed');
+      accounts=[{id:channel.id,name:channel.snippet?.title}];
       credentials={refreshToken:token.refresh_token,accessToken:token.access_token,expiresAt:now()+Number(token.expires_in||3600)*1000,accounts};
     }else{
       const result=await request('https://graph.facebook.com/v27.0/me/accounts?fields=id,name,access_token,instagram_business_account,tasks&limit=100',{headers});

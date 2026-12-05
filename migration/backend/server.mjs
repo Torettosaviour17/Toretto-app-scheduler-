@@ -84,7 +84,11 @@ const server = http.createServer(async (req,res)=>{
       const social=socialConnections({bucket:await storageBucket()});
       await social.complete(callbackMatch[1],params.get('state'),params.get('code'));
       return json(res,200,{message:'Account verified in staging. Return to After Dark and refresh connections. Publishing remains disabled.'},origin);
-    }catch{return json(res,400,{error:'authorization_failed',message:'Return to After Dark and retry the official connection flow.'},origin);}
+    }catch(error){
+      const messages={invalid_client:'The OAuth client configuration was rejected; check the client ID and secret in Render.',invalid_grant:'The authorization code expired or was rejected. Start a new connection.',redirect_uri_mismatch:'Check the registered callback URL in Google or Meta.',invalid_scope:'The requested permissions are not enabled for this application.',access_denied:'Authorization was declined.',unauthorized_client:'This OAuth client is not permitted to use the requested flow.',offline_consent_required:'Google did not grant offline access. Reconnect and approve consent.',youtube_api_permission_denied:'Google denied access to the YouTube Data API. Check the API and permissions.',channel_verification_failed:'The authorized Google account does not contain the expected YouTube channel. Select the correct channel or confirm its channel ID.',invalid_state:'The authorization request expired or was already used.',invalid_callback:'The provider returned an incomplete authorization response.',provider_verification_failed:'The provider could not verify the authorization.'};
+      const reason=Object.hasOwn(messages,error.message)?error.message:'connection_failed';
+      return json(res,400,{error:'authorization_failed',provider:callbackMatch[1],reason,message:messages[reason]||'Return to After Dark and retry the official connection flow.'},origin);
+    }
   }
   const startMatch=/^\/api\/v1\/social\/start\/(meta|youtube)$/.exec(path);
   if(req.method==='GET'&&path==='/api/v1/social/status'||req.method==='POST'&&startMatch){
