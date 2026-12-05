@@ -7,7 +7,8 @@ export function socialConnections({bucket,env=process.env,send=fetch,now=Date.no
   const origin='https://after-dark-api-staging-oixd.onrender.com';
   const key=Buffer.from(env.SOCIAL_VAULT_KEY||'','base64');
   const config=provider=>provider==='meta'?{id:env.META_APP_ID,secret:env.META_APP_SECRET}:provider==='youtube'?{id:env.GOOGLE_CLIENT_ID,secret:env.GOOGLE_CLIENT_SECRET}:null;
-  const ready=provider=>Boolean(key.length===32&&config(provider)?.id&&config(provider)?.secret&&(provider==='meta'?env.META_EXPECTED_PAGE_ID&&env.META_EXPECTED_INSTAGRAM_ID:env.YOUTUBE_EXPECTED_CHANNEL_ID));
+  const missing=provider=>[...(key.length===32?[]:['SOCIAL_VAULT_KEY (must decode to 32 bytes)']),...(provider==='meta'?['META_APP_ID','META_APP_SECRET','META_EXPECTED_PAGE_ID','META_EXPECTED_INSTAGRAM_ID']:['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','YOUTUBE_EXPECTED_CHANNEL_ID']).filter(k=>!env[k]?.trim())];
+  const ready=provider=>Boolean(config(provider)&&missing(provider).length===0);
   const callback=provider=>origin+'/api/v1/social/callback/'+provider;
   const seal=(payload,aad)=>{const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(Buffer.from(aad));return JSON.stringify({iv:iv.toString('base64'),data:Buffer.concat([cipher.update(JSON.stringify(payload)),cipher.final()]).toString('base64'),tag:cipher.getAuthTag().toString('base64')});};
   async function start(provider,userId){
@@ -56,6 +57,6 @@ export function socialConnections({bucket,env=process.env,send=fetch,now=Date.no
     await bucket.put('social-status/'+pending.userId+'/'+provider,{accounts,verifiedAt:new Date(now()).toISOString()});
     return true;
   }
-  async function status(userId){const out={};for(const p of ['meta','youtube']){const r=await bucket.get('social-status/'+userId+'/'+p);out[p]={configured:ready(p),connection:r?await r.json():null,callback:callback(p)};}return out;}
+  async function status(userId){const out={};for(const p of ['meta','youtube']){const r=await bucket.get('social-status/'+userId+'/'+p);out[p]={configured:ready(p),missingConfiguration:missing(p),connection:r?await r.json():null,callback:callback(p)};}return out;}
   return {start,complete,status};
 }

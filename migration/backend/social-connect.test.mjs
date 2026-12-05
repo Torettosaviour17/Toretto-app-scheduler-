@@ -11,6 +11,8 @@ test('YouTube consent uses state, PKCE, verified account and encrypted storage',
  await service.complete('youtube',url.searchParams.get('state'),'test-code');
  assert.equal((await service.status('test-user')).youtube.connection.accounts[0].id,'expected');
  assert.ok(!records.get('social-private/test-user/youtube').value.includes('test-refresh'));
+ assert.deepEqual((await service.status('test-user')).youtube.missingConfiguration,[]);
+ assert.ok((await service.status('test-user')).meta.missingConfiguration.includes('META_APP_ID'));
  await assert.rejects(service.complete('youtube',url.searchParams.get('state'),'test-code'),/invalid_state/);
  await assert.rejects(service.start('meta','test-user'),/provider_configuration_required/);
 });
