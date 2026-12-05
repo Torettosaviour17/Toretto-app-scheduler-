@@ -41,6 +41,10 @@ const indexFile=path.join(output,'index.html');
 if(fs.existsSync(indexFile)){
  const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Christmas Staging</title>').replace(/<link rel="apple-touch-icon"[^>]*>/,'<link rel="apple-touch-icon" href="/icon-christmas.svg">');
  fs.writeFileSync(indexFile,html);
+ // Emit real HTML pages as well as rewrites so direct links work on static hosts.
+ for(const route of ['signin','create-account','app','welcome','entry','privacy']){
+  const dir=path.join(output,route);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.html'),html);
+ }
 }
 fs.writeFileSync(path.join(output,'migration-status.json'),JSON.stringify({release:'migration-vercel-staging',frontend:'existing-customer-react',backend:'not-connected',productionUnchanged:true}));
 console.log('After Dark existing customer React frontend built for Vercel staging.');

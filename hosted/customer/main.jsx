@@ -9,5 +9,8 @@ const screens = {
   '/signin': <AccountEntry create={false}/>,
   '/create-account': <AccountEntry create/>,
 };
-createRoot(document.getElementById('root')).render(screens[location.pathname] ?? <Landing/>);
+const pathname=location.pathname.replace(/\/$/,'')||'/';
+const view=location.hostname.endsWith('.vercel.app')&&pathname==='/'?new URLSearchParams(location.search).get('view'):null;
+const route=view==='signin'?'/signin':view==='create-account'?'/create-account':pathname;
+createRoot(document.getElementById('root')).render(screens[route] ?? <Landing/>);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
