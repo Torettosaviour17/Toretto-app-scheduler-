@@ -12,10 +12,9 @@ const publicDir=path.join(root,'customer/public');
 if(fs.existsSync(publicDir))copy(publicDir,output);
 // The Sites worker serves these assets dynamically in production. Vercel is
 // static hosting, so materialize equivalent local files at build time.
-// Faithful vector recreation of the owner's original lime circular After Dark mark.
-const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="105" fill="#15181e"/><path d="M256 73 A183 183 0 1 0 256 439 L256 348 A92 92 0 1 1 256 164Z" fill="#c7f478"/><path d="M256 73 A183 183 0 0 1 256 439 L256 348 A92 92 0 0 0 256 164Z" fill="#343e28"/><circle cx="256" cy="256" r="67" fill="#15181e"/></svg>';
-const santaHat='<g transform="translate(18 -20) rotate(10 280 126)"><path d="M182 154 Q202 34 319 34 Q373 35 405 103 Q369 88 343 119 L320 170Z" fill="#d92d40" stroke="#9d1b2e" stroke-width="6"/><path d="M175 146 Q250 125 331 147 Q351 157 340 181 Q331 198 309 195 L193 193 Q160 188 166 164Z" fill="#fffaf2"/><circle cx="407" cy="106" r="32" fill="#fffaf2"/></g>';
-const christmasIcon=icon.replace('</svg>',santaHat+'</svg>');
+// The owner's approved Christmas logo, resized from the saved original.
+for(const size of [192,512])fs.copyFileSync(path.join(root,`icon-${size}.png`),path.join(output,`icon-${size}.png`));
+const christmasIcon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><image width="512" height="512" href="data:image/png;base64,'+fs.readFileSync(path.join(root,'icon-512.png')).toString('base64')+'"/></svg>';
 fs.writeFileSync(path.join(output,'icon.svg'),christmasIcon);
 fs.writeFileSync(path.join(output,'icon-christmas.svg'),christmasIcon);
 // The former Sites build referenced PNG icons that are not present in this repository.
@@ -32,14 +31,14 @@ const brands={
  'google-ads':['#4285F4','<path d="m9 24 10-18M17 24 9 10" stroke="white" stroke-width="5"/><circle cx="9" cy="24" r="4" fill="#34A853"/>']
 };
 for(const [name,[color,shape]] of Object.entries(brands))fs.writeFileSync(path.join(iconsDir,name+'.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="'+color+'"/>'+shape+'</svg>');
-fs.writeFileSync(path.join(output,'manifest.webmanifest'),JSON.stringify({id:'/after-dark-migration-staging',name:'After Dark Staging',short_name:'After Dark Test',start_url:'/?app=staging',scope:'/',display:'standalone',background_color:'#11151e',theme_color:'#11151e',icons:[{src:'/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]}));
+fs.writeFileSync(path.join(output,'manifest.webmanifest'),JSON.stringify({id:'/after-dark-migration-staging',name:'After Dark Staging',short_name:'After Dark Test',start_url:'/?app=staging',scope:'/',display:'standalone',background_color:'#11151e',theme_color:'#11151e',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'}]}));
 for(const asset of ['action-dialog.css','action-dialog.js','connection-settings.css','connection-settings.js']){const src=path.join(root,'assets',asset);if(fs.existsSync(src))fs.copyFileSync(src,path.join(output,asset));}
 fs.writeFileSync(path.join(output,'sw.js'), `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));`);
 // Vercel staging cannot inherit the ChatGPT Sites identity gateway.
 // Avoid advertising an unusable sign-in flow until OIDC is implemented.
 const indexFile=path.join(output,'index.html');
 if(fs.existsSync(indexFile)){
- const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Christmas Staging</title>').replace(/<link rel="apple-touch-icon"[^>]*>/,'<link rel="apple-touch-icon" href="/icon-christmas.svg">');
+ const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Christmas Staging</title>').replace(/<link rel="apple-touch-icon"[^>]*>/,'<link rel="apple-touch-icon" href="/icon-192.png">');
  fs.writeFileSync(indexFile,html);
  // Emit real HTML pages as well as rewrites so direct links work on static hosts.
  for(const route of ['signin','create-account','app','welcome','entry','privacy']){

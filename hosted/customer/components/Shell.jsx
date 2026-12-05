@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 
 export function Brand() {
   const staging = location.hostname.includes('after-dark-migration-staging');
-  return <a className="brand" href="/welcome"><img src="/icon.svg" width="36" height="36" alt=""/>After Dark{staging && <span className="christmas-staging-label" aria-label="Christmas staging version">🎄 Christmas Test</span>}</a>;
+  return <a className="brand" href="/welcome"><img src="/icon-192.png" width="36" height="36" alt=""/>After Dark{staging && <span className="christmas-staging-label" aria-label="Christmas staging version">🎄 Christmas Test</span>}</a>;
 }
 
 export function InstallButton() {
