@@ -34,18 +34,23 @@ async function dailyCustomerUsage(env, day) {
 }
 
 function customerAllowance(state, identity, postsByAccount, day) {
-  const grant = state.grants.find(entry => entry.email === identity.email);
+  const now=Date.now();
+  const grant = (state.grants || []).find(entry => entry.email === identity.email && ADMIN_PLANS.indexOf(entry.plan)>0 && Date.parse(grantExpiry(entry)) > now);
   // Subscription records are written by the trusted billing integration after payment verification.
-  const subscription = identity.accountId && state.subscriptions?.find(entry =>
+  const subscription = identity.accountId && state.subscriptions?.filter(entry =>
     entry.accountId === identity.accountId && entry.status === 'paid' &&
-    ADMIN_PLANS.indexOf(entry.plan) > 0 && Date.parse(entry.paidThrough) > Date.now());
+    ADMIN_PLANS.indexOf(entry.plan) > 0 && Date.parse(entry.paidThrough) > now).sort((a,b)=>ADMIN_PLANS.indexOf(b.plan)-ADMIN_PLANS.indexOf(a.plan)||Date.parse(b.paidThrough)-Date.parse(a.paidThrough))[0];
   const paidPlan = subscription?.plan ?? 'free';
   const grantedPlan = grant?.plan ?? 'free';
   const plan = ADMIN_PLANS.indexOf(grantedPlan) > ADMIN_PLANS.indexOf(paidPlan) ? grantedPlan : paidPlan;
   const dailyLimit = (grant?.plan === plan ? grant.limit : null) ?? state.plans[plan].limit;
   const used = postsByAccount.get(identity.accountId)?.size ?? 0;
+  const expiryTimes=[grant?.plan===plan?Date.parse(grantExpiry(grant)):0,subscription?.plan===plan?Date.parse(subscription.paidThrough):0];
+  const expiry=Math.max(...expiryTimes);
+  const membershipExpiresAt=plan==='free'||!expiry?null:new Date(expiry).toISOString();
+  const membershipDaysRemaining=membershipExpiresAt?Math.ceil((expiry-now)/86400000):null;
   return {
-    plan, dailyLimit, used, day,
+    plan, dailyLimit, used, day,membershipExpiresAt,membershipDaysRemaining,membershipExpiringSoon:membershipDaysRemaining!==null&&membershipDaysRemaining<=5,
     planSource:paidPlan !== 'free' && plan === paidPlan ? 'subscription' : grant ? 'grant' : 'free',
     remaining:dailyLimit === null ? null : Math.max(0, dailyLimit - used),
   };

@@ -16,6 +16,7 @@ const tabs = [
 const themes = {system:'System', light:'Light', dark:'Dark'};
 const themeKey = 'after-dark-workspace-theme';
 const planNames = {free:'Free', go:'Go', plus:'Plus', pro:'Pro'};
+const membershipDate = value => new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'Africa/Lagos'}).format(new Date(value));
 
 function DailyUsage({account}) {
   const {plan, used, dailyLimit, remaining} = account;
@@ -32,6 +33,7 @@ function DailyUsage({account}) {
       {dailyLimit > 0 && <progress aria-label="Daily activities used" value={Math.min(used, dailyLimit)} max={dailyLimit}/>}
     </>}
     <p className="muted">One allowance across all connected platforms. Resets at midnight Lagos time.</p>
+    {account.membershipExpiresAt&&<p className="muted">Membership expires {membershipDate(account.membershipExpiresAt)} · {account.membershipDaysRemaining} day{account.membershipDaysRemaining===1?'':'s'} remaining.</p>}
   </section>;
 }
 
@@ -62,6 +64,7 @@ export function Workspace() {
   const [attempt, setAttempt] = useState(0);
   const accessDialog = useRef(null);
   const upgradeDialog = useRef(null);
+  const expiryDialog = useRef(null);
 
   useEffect(() => {
     const updateTab = () => {
@@ -106,8 +109,8 @@ export function Workspace() {
         if (!response.ok) throw new Error('Profile unavailable');
         const next = await response.json();
         if (usageOnly) {
-          const {plan, planSource, used, dailyLimit, remaining, day} = next;
-          setAccount(current => current && {...current, plan, planSource, used, dailyLimit, remaining, day});
+          const {plan, planSource, used, dailyLimit, remaining, day,membershipExpiresAt,membershipDaysRemaining,membershipExpiringSoon} = next;
+          setAccount(current => current && {...current, plan, planSource, used, dailyLimit, remaining, day,membershipExpiresAt,membershipDaysRemaining,membershipExpiringSoon});
         } else {
           setAccount(next);
         }
@@ -129,6 +132,13 @@ export function Workspace() {
   }, [attempt]);
 
   useEffect(() => {
+    if(!account?.profileComplete||!account.membershipExpiringSoon||document.hidden||tab==='upgrade')return;
+    const key='after-dark-expiry-reminder:'+account.membershipExpiresAt+':'+account.day;
+    try{if(localStorage.getItem(key)||accessDialog.current?.open||upgradeDialog.current?.open||expiryDialog.current?.open)return;expiryDialog.current?.showModal();localStorage.setItem(key,'1');}catch{}
+  },[account?.day,account?.membershipExpiresAt,account?.membershipExpiringSoon,account?.profileComplete,tab]);
+
+  useEffect(() => {
+    if(account?.membershipExpiringSoon)return;
     if (!account?.profileComplete || account.plan === 'pro' || tab === 'upgrade' || document.hidden) return;
     const weekday = new Date(account.day + 'T12:00:00Z').getUTCDay();
     if (![1, 3, 5].includes(weekday)) return;
@@ -141,7 +151,7 @@ export function Workspace() {
     } catch {
       // A browser without local storage cannot reliably limit reminders.
     }
-  }, [account?.day, account?.plan, account?.profileComplete, tab]);
+  }, [account?.day, account?.plan, account?.profileComplete, account?.membershipExpiringSoon, tab]);
 
   const signOut = <a className="button quiet sign-out" href="/signout-with-chatgpt?return_to=%2Fwelcome" target="_top">Sign out</a>;
   const joined = account?.status === 'waitlisted';
@@ -172,6 +182,7 @@ export function Workspace() {
           <span>{label}</span>
         </a>)}
       </nav>
+      {account.membershipExpiringSoon&&<section className="workspace-card" role="status"><h2>Membership expiring soon</h2><p>Your {planNames[account.plan]} plan expires in {account.membershipDaysRemaining} day{account.membershipDaysRemaining===1?'':'s'}. Your account will return to Free unless renewed or another active membership applies.</p><a className="button quiet" href="#upgrade">View plans</a></section>}
       {platformView && <><DailyUsage account={account}/><PlatformWorkspace platform={selectedPlatform}/><a className="button quiet" href="#profile">Account settings</a></>}
       {(tab === 'home' || tab === 'profile') && <DailyUsage account={account}/>}
       {tab === 'calendar' && <Calendar/>}
@@ -214,6 +225,7 @@ export function Workspace() {
           <button className="button quiet">Maybe later</button>
         </div>
       </form></dialog>
+      <dialog ref={expiryDialog} aria-labelledby="expiry-title"><form method="dialog"><h2 id="expiry-title">Your membership is almost over</h2><p>Your {planNames[account.plan]} plan expires in {account.membershipDaysRemaining} day{account.membershipDaysRemaining===1?'':'s'}{account.membershipExpiresAt?' ('+membershipDate(account.membershipExpiresAt)+')':''}. Renew to keep your benefits.</p><div className="actions"><a className="button primary" href="#upgrade" onClick={()=>expiryDialog.current.close()}>View plans</a><button className="button quiet">Dismiss</button></div></form></dialog>
     </div>}
   </Shell>;
 }

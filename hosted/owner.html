@@ -876,7 +876,7 @@ function renderOwnerX(root,view){
   const note=createEl('p','hint','Text-only scheduling. Choose at least 11 minutes ahead.');note.setAttribute('role','status');
   form.append(submit,note);form.onsubmit=e=>{e.preventDefault();waAction(submit,note,async()=>{const value=at.value;if(!value)throw Error('Choose a date');const iso=new Date(value+':00+01:00').toISOString();const result=await api('/api/owner/x',{method:'POST',body:JSON.stringify({action:'schedule',caption:caption.value,at:iso,requestKey:'xowner_'+crypto.randomUUID().replaceAll('-','')})});note.textContent='Scheduled: '+new Date(result.post.due).toLocaleString('en-NG',{timeZone:'Africa/Lagos'});caption.value='';});};
   card.body.append(form);
-  const disconnect=createEl('button','draftbtn','Disconnect X');disconnect.type='button';disconnect.onclick=async()=>{if(!confirm('Disconnect your X account?'))return;await api('/api/owner/x',{method:'POST',body:JSON.stringify({action:'disconnect'})});await xOwnerRefresh()};card.body.append(disconnect);
+  const disconnect=createEl('button','draftbtn','Disconnect X');disconnect.type='button';disconnect.onclick=async()=>{if(!await window.afterDarkDialog.confirm('Disconnect your X account?'))return;await api('/api/owner/x',{method:'POST',body:JSON.stringify({action:'disconnect'})});await xOwnerRefresh()};card.body.append(disconnect);
  }
  root.append(card.section);
 }
@@ -1152,10 +1152,10 @@ function adminDisplayDate(date) {
 function renderAdmin() {
   const {plans, promotion, freeDays, waitlist, grants, feedback} = adminData.state;
   function memberRow(entry, index, waitlistView) {
-    const {plan, planSource, dailyLimit, used} = adminData.allowances[index];
+    const {plan, planSource, dailyLimit, used, membershipExpiresAt, membershipDaysRemaining} = adminData.allowances[index];
     const usage = dailyLimit === null ? used + ' used · Limit unset' : used.toLocaleString('en') + '/' + dailyLimit.toLocaleString('en') + ' used today';
     const status = waitlistView ? (entry.accountId ? 'Joined ' : 'Added ') + adminDisplayDate(entry.joinedAt) : 'Waitlisted';
-    const details = [entry.name ? entry.email : '', status, usage].filter(Boolean).join(' · ');
+    const details = [entry.name ? entry.email : '', status, usage, membershipExpiresAt ? 'Expires '+adminDisplayDate(membershipExpiresAt)+' ('+membershipDaysRemaining+' days left)' : ''].filter(Boolean).join(' · ');
     const button = adminButton('Set access', opener => openAdminEditor('grant', entry.email, opener));
     button.setAttribute('aria-label', 'Set access for ' + (entry.name || entry.email));
     return adminRow(entry.name || entry.email, details, button, planNames[plan] + (planSource === 'subscription' ? ' · Paid' : ''));
@@ -1181,7 +1181,8 @@ function renderAdmin() {
     ...waitlist.map((entry, index) => entry.accountId ? memberRow(entry, index, false) : null).filter(Boolean),
   ], '');
   adminList('admin-grants', grants.map(grant => {
-    const detail = planNames[grant.plan] + ' · ' + (grant.limit === null ? 'Plan default limit' : grant.limit.toLocaleString('en') + ' posts per day');
+    const expired=Date.parse(grant.expiresAt)<=Date.now();
+    const detail = planNames[grant.plan] + ' · ' + (grant.limit === null ? 'Plan default limit' : grant.limit.toLocaleString('en') + ' posts per day') + ' · '+(expired?'Expired':'Expires')+' '+adminDisplayDate(grant.expiresAt);
     return adminRow(grant.email, detail, adminButton('Edit access', button => openAdminEditor('grant', grant.email, button)));
   }), 'No complimentary access has been granted.');
   el('waitlist-count').textContent = waitlist.length + (waitlist.length === 1 ? ' person' : ' people');
@@ -1284,7 +1285,7 @@ function openAdminEditor(action, key, opener) {
       if (grant) options.remove = 'Remove access grant';
       dialogField({name:'plan', label:'Complimentary plan', options, value:grant?.plan ?? 'pro'});
       limitField(grant?.limit);
-      dialogNote('Leave the daily limit blank to use the plan’s default.');
+      dialogNote('Each new grant or renewal lasts 30 days, then returns to Free unless another valid membership applies. Leave the daily limit blank to use the plan’s default.');
       break;
     }
     case 'read-feedback': {

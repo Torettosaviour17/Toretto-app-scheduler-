@@ -1,5 +1,10 @@
 const ADMIN_KEY = 'admin/settings-v1';
 const ADMIN_PLANS = ['free', 'go', 'plus', 'pro'];
+const MEMBERSHIP_PERIOD_MS = 30 * 86400000;
+// Legacy grants had no timestamps. Give them one fixed transition period,
+// without extending the deadline every time a user opens the app.
+const LEGACY_GRANT_EXPIRY = '2027-01-04T00:00:00.000Z';
+function grantExpiry(grant) {return grant?.expiresAt || LEGACY_GRANT_EXPIRY;}
 
 function initialAdminState() {
   return {
@@ -21,6 +26,7 @@ function initialAdminState() {
 async function readAdminState(env) {
   const record = await env.BUCKET.get(ADMIN_KEY);
   const state = record ? await record.json() : initialAdminState();
+  state.grants = (state.grants || []).map(grant => ({...grant, expiresAt:grantExpiry(grant)}));
   for (const plan of ADMIN_PLANS) {
     for (const currency of ['NGN', 'USD']) {
       state.plans[plan].prices[currency] ??= LAUNCH_PRICES[plan][currency];
@@ -115,7 +121,8 @@ function editAdminState(state, body, ownerEmail) {
       const email = adminEmail(fields.email);
       requireAdminInput(email !== ownerEmail, 'The owner already has full access.');
       requireAdminInput(['go', 'plus', 'pro'].includes(fields.plan), 'Choose a paid plan.');
-      const grant = {email, plan: fields.plan, limit: adminLimit(fields.limit)};
+      const now=Date.now();
+      const grant = {email, plan: fields.plan, limit: adminLimit(fields.limit), grantedAt:new Date(now).toISOString(),expiresAt:new Date(now+MEMBERSHIP_PERIOD_MS).toISOString()};
       const index = state.grants.findIndex(entry => entry.email === email);
       if (index < 0) state.grants.push(grant);
       else state.grants[index] = grant;
