@@ -37,4 +37,7 @@ test('staging API never claims publishing is ready', async t => {
   assert.equal(blocked.headers.get('access-control-allow-origin'),null);
   const allowed=await fetch('http://127.0.0.1:'+port+'/api/v1/capabilities',{headers:{Origin:'https://afterdark-virid-seven.vercel.app'}});
   assert.equal(allowed.headers.get('access-control-allow-origin'),'https://afterdark-virid-seven.vercel.app');
+  const branchOrigin='https://afterdark-git-migration-vercel-render-torettos-projects.vercel.app';
+  const branchAllowed=await fetch('http://127.0.0.1:'+port+'/api/v1/capabilities',{headers:{Origin:branchOrigin}});
+  assert.equal(branchAllowed.headers.get('access-control-allow-origin'),branchOrigin);
 });
