@@ -41,7 +41,7 @@ if(fs.existsSync(indexFile)){
  const html=fs.readFileSync(indexFile,'utf8').replace('<title>After Dark</title>','<title>After Dark Christmas Staging</title>').replace(/<link rel="apple-touch-icon"[^>]*>/,'<link rel="apple-touch-icon" href="/icon-192.png">');
  fs.writeFileSync(indexFile,html);
  // Emit real HTML pages as well as rewrites so direct links work on static hosts.
- for(const route of ['signin','create-account','app','welcome','entry','privacy']){
+ for(const route of ['signin','create-account','app','welcome','entry','privacy','auth/confirm','auth/callback']){
   const dir=path.join(output,route);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.html'),html);
  }
 }

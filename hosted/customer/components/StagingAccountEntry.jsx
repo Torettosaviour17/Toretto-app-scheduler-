@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {Shell} from './Shell.jsx';
+import {startGoogleLogin} from './AuthReturn.jsx';
 
 const endpoint=import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/,'');
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -45,7 +46,7 @@ export function StagingAccountEntry({create}){
   event.preventDefault();setBusy(true);setError('');setNotice('');
   try{
    const payload=create?{email,password,data:{full_name:name}}:{email,password};
-   const result=await authRequest(create?'signup':'token?grant_type=password',payload);
+   const result=await authRequest(create?'signup?redirect_to='+encodeURIComponent(location.origin+'/auth/confirm'):'token?grant_type=password',payload);
    if(create){setNotice(result.access_token?'Account created. Please sign in to continue.':'Check your email to confirm your account, then sign in.');}
    else{
     if(!result.access_token)throw new Error('Sign-in did not return an access token');
@@ -63,10 +64,11 @@ export function StagingAccountEntry({create}){
    }
   }catch(e){setError(e.message)}finally{setBusy(false)}
  }
- function oauth(provider){
+ async function oauth(provider){
   if(!configured)return;
-  // OAuth must use PKCE with a verified callback and linked user identity.
-  setNotice(provider+' sign-in will be enabled after its OAuth callback and provider configuration are verified.');
+  if(provider==='Google'){setBusy(true);setError('');try{await startGoogleLogin();}catch(e){setError('Google sign-in is not available: '+e.message);setBusy(false);}return;}
+  if(provider==='ChatGPT'){location.assign('https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/signin-with-chatgpt?return_to=%2Fapp');return;}
+  setNotice('Facebook account login requires separate provider configuration.');
  }
  return <Shell navigation={<nav><a href="/">Home</a></nav>}>
   <section className="account-entry workspace-card" aria-labelledby="auth-title">
@@ -74,9 +76,9 @@ export function StagingAccountEntry({create}){
    {!token&&<>
    <p>{create?'Choose how you want to join After Dark.':'Sign in using the same account you registered with.'}</p>
    <div className="auth-provider-list">
-    <button type="button" className="button quiet" onClick={()=>oauth('Google')}>Continue with Google <small>Setup pending</small></button>
+    <button type="button" className="button quiet" disabled={busy||!configured} onClick={()=>oauth('Google')}>Continue with Google</button>
     <button type="button" className="button quiet" onClick={()=>oauth('Facebook')}>Continue with Facebook <small>Setup pending</small></button>
-    <button type="button" className="button quiet" onClick={()=>oauth('ChatGPT')}>Continue with ChatGPT <small>Integration pending</small></button>
+    <button type="button" className="button quiet" onClick={()=>oauth('ChatGPT')}>Continue with ChatGPT <small>Existing After Dark</small></button>
    </div>
    <p className="muted">Or use your email and password</p>
    <form onSubmit={submit} className="auth-email-form">
