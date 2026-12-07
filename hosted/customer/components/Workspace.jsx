@@ -5,6 +5,7 @@ import {ProfileForm} from './ProfileForm.jsx';
 import {Roadmap} from './Roadmap.jsx';
 import {InstallButton, Shell} from './Shell.jsx';
 import {platforms, PlatformSelector, PlatformWorkspace} from './Platforms.jsx';
+import {independentRequest,IndependentConnections,IndependentPosts,session} from './IndependentData.jsx';
 
 const tabs = [
   {id:'home', label:'Home', icon:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z'},
@@ -56,12 +57,15 @@ function savedTheme() {
   return 'system';
 }
 
-export function Workspace() {
+export function Workspace({independent=false}) {
   const [tab, setTab] = useState(currentTab);
   const [theme, setTheme] = useState(savedTheme);
   const [account, setAccount] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [records,setRecords]=useState([]);
+  const [dataError,setDataError]=useState('');
+  async function refreshRecords(){try{const result=await independentRequest('/api/v1/queue');setRecords(result.items||[]);setDataError('');}catch(e){setDataError(e.message);}}
   const accessDialog = useRef(null);
   const upgradeDialog = useRef(null);
   const expiryDialog = useRef(null);
@@ -98,6 +102,18 @@ export function Workspace() {
   }
 
   useEffect(() => {
+    if(independent){
+      let live=true;
+      const load=async()=>{
+        if(!session()?.access_token){if(navigator.onLine)location.replace('/signin');else setFailed(true);return;}
+        if(!navigator.onLine){setAccount(current=>current||{profileComplete:true,offline:true,firstName:'back'});return;}
+        try{const result=await independentRequest('/api/v1/me');if(!live)return;
+          if(!result.user?.id)throw Error('Account verification failed');
+          setAccount({id:result.user.id,email:result.user.email,role:result.role,firstName:result.user.email?.split('@')[0]||'there',profileComplete:true});setFailed(false);await refreshRecords();
+        }catch(e){if(!live)return;if(e.status===401&&navigator.onLine){sessionStorage.removeItem('after_dark_staging_session');location.replace('/signin');}else setFailed(true);}
+      };
+      load();window.addEventListener('online',load);window.addEventListener('focus',load);return()=>{live=false;window.removeEventListener('online',load);window.removeEventListener('focus',load);};
+    }
     const controller = new AbortController();
     async function loadProfile(usageOnly = false) {
       try {
@@ -129,7 +145,7 @@ export function Workspace() {
       window.clearInterval(refreshTimer);
       document.removeEventListener('visibilitychange', refreshUsage);
     };
-  }, [attempt]);
+  }, [attempt,independent]);
 
   useEffect(() => {
     if(!account?.profileComplete||!account.membershipExpiringSoon||document.hidden||tab==='upgrade')return;
@@ -138,7 +154,7 @@ export function Workspace() {
   },[account?.day,account?.membershipExpiresAt,account?.membershipExpiringSoon,account?.profileComplete,tab]);
 
   useEffect(() => {
-    if(account?.membershipExpiringSoon)return;
+    if(independent||account?.membershipExpiringSoon)return;
     if (!account?.profileComplete || account.plan === 'pro' || tab === 'upgrade' || document.hidden) return;
     const weekday = new Date(account.day + 'T12:00:00Z').getUTCDay();
     if (![1, 3, 5].includes(weekday)) return;
@@ -151,9 +167,9 @@ export function Workspace() {
     } catch {
       // A browser without local storage cannot reliably limit reminders.
     }
-  }, [account?.day, account?.plan, account?.profileComplete, account?.membershipExpiringSoon, tab]);
+  }, [account?.day, account?.plan, account?.profileComplete, account?.membershipExpiringSoon, tab,independent]);
 
-  const signOut = <a className="button quiet sign-out" href="/signout-with-chatgpt?return_to=%2Fwelcome" target="_top">Sign out</a>;
+  const signOut = independent?<button className="button quiet sign-out" onClick={()=>{sessionStorage.removeItem('after_dark_staging_session');location.replace('/signin');}}>Sign out</button>:<a className="button quiet sign-out" href="/signout-with-chatgpt?return_to=%2Fwelcome" target="_top">Sign out</a>;
   const joined = account?.status === 'waitlisted';
   const selectedPlatform = tab.startsWith('platform-') ? tab.slice(9) : 'facebook';
   const platformView = selectedPlatform !== 'facebook';
@@ -173,8 +189,8 @@ export function Workspace() {
       <PlatformSelector value={selectedPlatform} onChange={id => {location.hash = id === 'facebook' ? 'home' : 'platform-' + id;}}/>
       <div className="workspace-heading">
         <div><h1>{platformView ? platforms.find(p => p.id === selectedPlatform).name : tab === 'home' ? `Welcome, ${account.firstName}` : tab === 'upgrade' ? 'Upgrade your plan' : tab === 'connections' ? 'Connections' : tabs.find(item => item.id === tab).label}</h1>
-          {tab === 'home' && <span className="status">On the waitlist</span>}</div>
-        {['home', 'calendar', 'posts'].includes(tab) && <button className="button primary" onClick={() => accessDialog.current.showModal()}>Create post</button>}
+          {tab === 'home' && <span className="status">{independent?(account.offline?'Offline workspace':'Account verified'):'On the waitlist'}</span>}</div>
+        {['home', 'calendar', 'posts'].includes(tab) && <button className="button primary" onClick={() => independent?location.hash='posts':accessDialog.current.showModal()}>Create post</button>}
       </div>
       <nav className="workspace-nav" aria-label="Workspace" hidden={platformView}>
         {tabs.map(({id,label,icon}) => <a key={id} href={'#' + id} className="workspace-nav-link" aria-current={tab === id ? 'page' : undefined}>
@@ -183,16 +199,18 @@ export function Workspace() {
         </a>)}
       </nav>
       {account.membershipExpiringSoon&&<section className="workspace-card" role="status"><h2>Membership expiring soon</h2><p>Your {planNames[account.plan]} plan expires in {account.membershipDaysRemaining} day{account.membershipDaysRemaining===1?'':'s'}. Your account will return to Free unless renewed or another active membership applies.</p><a className="button quiet" href="#upgrade">View plans</a></section>}
-      {platformView && <><DailyUsage account={account}/><PlatformWorkspace platform={selectedPlatform}/><a className="button quiet" href="#profile">Account settings</a></>}
-      {(tab === 'home' || tab === 'profile') && <DailyUsage account={account}/>}
-      {tab === 'calendar' && <Calendar/>}
-      {tab === 'posts' && <section className="workspace-card"><p>Scheduling opens at launch.</p></section>}
+      {platformView && <>{!independent&&<DailyUsage account={account}/>}<PlatformWorkspace platform={selectedPlatform} independent={independent} independentContent={independent&&['youtube','instagram'].includes(selectedPlatform)?<><IndependentConnections account={account} platform={selectedPlatform}/><IndependentPosts posts={records.filter(p=>p.channel===selectedPlatform)} refresh={refreshRecords} initialChannel={selectedPlatform}/></>:null}/><a className="button quiet" href="#profile">Account settings</a></>}
+      {(tab === 'home' || tab === 'profile') && (independent?<section className="workspace-card daily-usage"><h2>Daily usage</h2><p className="muted">Live usage and membership data are not yet connected to this backend.</p></section>:<DailyUsage account={account}/>)}
+      {independent&&tab==='home'&&<><IndependentConnections account={account} platform="facebook"/><Calendar records={records}/><p className="muted">Live publishing is still handled by the original scheduler. <a href="https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/" target="_blank" rel="noopener noreferrer">Open original publisher</a>.</p></>}
+      {tab === 'calendar' && <Calendar records={independent?records:undefined}/>}
+      {tab === 'posts' && (independent?<IndependentPosts posts={records} refresh={refreshRecords}/>:<section className="workspace-card"><p>Scheduling opens at launch.</p></section>)}
+      {independent&&dataError&&<p role="status" className="muted">{dataError}</p>}
       {tab === 'coming-soon' && <Roadmap workspace/>}
-      {tab === 'connections' && <iframe src="/connections" title="ChatGPT connection settings" style={{width:'100%',height:780,border:0,borderRadius:16}}/>}
+      {tab === 'connections' && (independent?<IndependentConnections account={account}/>:<iframe src="/connections" title="ChatGPT connection settings" style={{width:'100%',height:780,border:0,borderRadius:16}}/>)}
       {tab === 'upgrade' && <Plans currentPlan={account.plan} planSource={account.planSource}/>}
       {tab === 'profile' && <section className="workspace-card" aria-labelledby="profile-heading">
         <h2 id="profile-heading">Personal details</h2>
-        <ProfileForm account={account} onSaved={setAccount}/>
+        {independent?<p>{account.email?'Signed in as '+account.email:'Reconnect to load your account details.'}</p>:<ProfileForm account={account} onSaved={setAccount}/>}
       </section>}
       <section className="workspace-card workspace-settings" aria-labelledby="settings-heading" hidden={tab !== 'profile'}>
         <h2 id="settings-heading">Settings</h2>

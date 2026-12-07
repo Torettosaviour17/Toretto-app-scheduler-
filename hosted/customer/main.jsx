@@ -3,11 +3,10 @@ import {AccountEntry} from './components/AccountEntry.jsx';
 import {Landing} from './components/Landing.jsx';
 import {Workspace} from './components/Workspace.jsx';
 import {AuthReturn} from './components/AuthReturn.jsx';
-import {StagingAccountEntry} from './components/StagingAccountEntry.jsx';
 import './styles.css';
 
 const screens = {
-  '/app': location.hostname.endsWith('.vercel.app') ? <StagingAccountEntry workspace/> : <Workspace/>,
+  '/app': <Workspace independent={location.hostname.endsWith('.vercel.app')}/>,
   '/signin': <AccountEntry create={false}/>,
   '/create-account': <AccountEntry create/>,
   '/auth/confirm': <AuthReturn mode="confirm"/>,

@@ -51,11 +51,12 @@ function CustomerYouTubeWorkspace(){
  {data?.status==='connected'?<><section className="workspace-card"><h2>{data.channel?.name}</h2><p>Your YouTube channel is connected.</p><button className="button quiet" onClick={()=>refresh()}>Refresh</button> <button className="button quiet" disabled={busy} onClick={()=>action('disconnect')}>Disconnect</button></section><section className="workspace-card"><h2>Scheduled videos</h2>{data.posts?.length?data.posts.map(p=><div className="platform-setting" key={p.id}><div><strong>{p.title}</strong><p>{new Date(p.due).toLocaleString()} · {p.status}</p></div></div>):<p>No videos scheduled yet.</p>}</section></>:<section className="workspace-card"><h2>Connect YouTube</h2><p>Sign in with Google and approve access. No API tokens or developer credentials needed.</p><button className="button primary" disabled={busy||data?.configured===false} onClick={()=>action('connect')}>{busy?'Connecting…':'Connect with Google'}</button>{data?.configured===false&&<p>Google connection setup is pending.</p>}</section>}
  {error&&<p role="alert">{error}</p>}</div>;
 }
-export function PlatformWorkspace({platform}) {
+export function PlatformWorkspace({platform,independent=false,independentContent}) {
   const item = platforms.find(p => p.id === platform);
   if (!item) return null;
-  if(platform==='meta-ads')return <MetaAdsWorkspace/>;
-  if(platform==='youtube')return <CustomerYouTubeWorkspace/>;
+  if(independentContent)return <div className="platform-workspace">{independentContent}</div>;
+  if(!independent&&platform==='meta-ads')return <MetaAdsWorkspace/>;
+  if(!independent&&platform==='youtube')return <CustomerYouTubeWorkspace/>;
   return <div className="platform-workspace">
     <section className="workspace-card platform-intro">
       <BrandLogo id={item.id} className="platform-icon"/>

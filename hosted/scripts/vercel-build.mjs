@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 const root=path.resolve(import.meta.dirname,'..');
 const out=path.join(root,'dist','vercel');
 const run=(command,args)=>{
@@ -18,6 +19,15 @@ for(const name of assets){
 for(const name of ['icon.svg','icon-192.png','icon-512.png']){
   const source=path.join(root,name);
   if(fs.existsSync(source))fs.copyFileSync(source,path.join(out,name));
+}
+// Materialize the same platform logos served by the original Sites worker.
+const require=createRequire(import.meta.url),logos=require('@iconify-json/logos/icons.json');
+const brandNames={facebook:'facebook',instagram:'instagram-icon',whatsapp:'whatsapp-icon',tiktok:'tiktok-icon',youtube:'youtube-icon',x:'x','meta-ads':'meta-icon','google-ads':'google-ads'};
+fs.mkdirSync(path.join(out,'brand'),{recursive:true});
+for(const [id,name] of Object.entries(brandNames)){
+ const icon=logos.icons[name];if(!icon)throw Error('Missing brand asset '+name);
+ const body=id==='instagram'?'<defs><linearGradient id="ig-brand" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FCAF45"/><stop offset=".40" stop-color="#FD1D1D"/><stop offset=".72" stop-color="#C13584"/><stop offset="1" stop-color="#833AB4"/></linearGradient></defs>'+icon.body.replaceAll('#0a0a08','url(#ig-brand)'):icon.body;
+ fs.writeFileSync(path.join(out,'brand',id+'.svg'),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${icon.width||logos.width||16} ${icon.height||logos.height||16}">${body}</svg>`);
 }
 const iconVersion=createHash('sha256').update(fs.readFileSync(path.join(out,'icon-512.png'))).digest('hex').slice(0,12);
 fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify({
