@@ -6,7 +6,7 @@ const scopes={meta:'pages_show_list,pages_read_engagement,pages_manage_posts,ins
 export function socialConnections({bucket,env=process.env,send=fetch,now=Date.now}){
   const origin='https://after-dark-api-staging-oixd.onrender.com';
   const key=Buffer.from(env.SOCIAL_VAULT_KEY||'','base64');
-  const config=provider=>provider==='meta'?{id:env.META_APP_ID,secret:env.META_APP_SECRET}:provider==='youtube'?{id:env.GOOGLE_CLIENT_ID,secret:env.GOOGLE_CLIENT_SECRET}:null;
+  const config=provider=>provider==='meta'?{id:env.META_APP_ID,secret:env.META_APP_SECRET}:provider==='youtube'?{id:env.GOOGLE_CLIENT_ID?.trim(),secret:env.GOOGLE_CLIENT_SECRET?.trim()}:null;
   const missing=provider=>[...(key.length===32?[]:['SOCIAL_VAULT_KEY (must decode to 32 bytes)']),...(provider==='meta'?['META_APP_ID','META_APP_SECRET','META_EXPECTED_PAGE_ID','META_EXPECTED_INSTAGRAM_ID']:['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','YOUTUBE_EXPECTED_CHANNEL_ID']).filter(k=>!env[k]?.trim())];
   const ready=provider=>Boolean(config(provider)&&missing(provider).length===0);
   const callback=provider=>origin+'/api/v1/social/callback/'+provider;
