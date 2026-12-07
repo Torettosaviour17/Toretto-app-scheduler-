@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/signin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/create-account",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/welcome",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/entry",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!api/|assets/|brand/|.*\\.[^/]+$).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

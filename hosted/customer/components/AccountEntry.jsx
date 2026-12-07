@@ -1,6 +1,9 @@
 import {Shell} from './Shell.jsx';
+import {StagingAccountEntry} from './StagingAccountEntry.jsx';
 
 export function AccountEntry({create}) {
+  const staging = location.hostname.endsWith('.vercel.app');
+  if (staging) return <StagingAccountEntry create={create}/>;
   const title = create ? 'Create your After Dark account' : 'Sign in to After Dark';
   const description = create
     ? 'Continue with ChatGPT, then enter your first and last names to join the waitlist.'
