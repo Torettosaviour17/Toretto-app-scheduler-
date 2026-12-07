@@ -22,7 +22,8 @@ export async function storageBucket(){if(!await storageCheck())throw new Error('
 
 const port = Number(process.env.PORT || 10000);
 const started = new Date().toISOString();
-const allowedOrigins = [...new Set([...(process.env.FRONTEND_ORIGINS || 'https://afterdark-virid-seven.vercel.app,https://afterdark-n8c3he9jq-torettos-projects.vercel.app').split(',').map(s=>s.trim()).filter(Boolean),'https://afterdark-git-migration-vercel-render-torettos-projects.vercel.app'])];
+const productionOrigin='https://afterdark-virid-seven.vercel.app';
+const allowedOrigins = [...new Set([productionOrigin,...(process.env.FRONTEND_ORIGINS || '').split(',').map(s=>s.trim()).filter(Boolean),'https://afterdark-git-migration-vercel-render-torettos-projects.vercel.app'])];
 const supabaseUrl=process.env.SUPABASE_URL?.replace(/\/$/,'');
 const supabaseKey=process.env.SUPABASE_PUBLISHABLE_KEY;
 async function authenticatedIdentity(req){
@@ -83,6 +84,7 @@ const server = http.createServer(async (req,res)=>{
       const params=new URL(req.url,'http://localhost').searchParams;
       const social=socialConnections({bucket:await storageBucket()});
       await social.complete(callbackMatch[1],params.get('state'),params.get('code'));
+      if(req.headers.accept?.includes('text/html')){res.writeHead(303,{Location:productionOrigin+'/auth/social-complete?provider='+callbackMatch[1], 'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});return res.end();}
       return json(res,200,{message:'Account verified in staging. Return to After Dark and refresh connections. Publishing remains disabled.'},origin);
     }catch(error){
       const messages={invalid_client:'The OAuth client configuration was rejected; check the client ID and secret in Render.',invalid_grant:'The authorization code expired or was rejected. Start a new connection.',redirect_uri_mismatch:'Check the registered callback URL in Google or Meta.',invalid_scope:'The requested permissions are not enabled for this application.',access_denied:'Authorization was declined.',unauthorized_client:'This OAuth client is not permitted to use the requested flow.',offline_consent_required:'Google did not grant offline access. Reconnect and approve consent.',youtube_api_permission_denied:'Google denied access to the YouTube Data API. Check the API and permissions.',channel_verification_failed:'The authorized Google account does not contain the expected YouTube channel. Select the correct channel or confirm its channel ID.',invalid_state:'The authorization request expired or was already used.',invalid_callback:'The provider returned an incomplete authorization response.',provider_verification_failed:'The provider could not verify the authorization.'};

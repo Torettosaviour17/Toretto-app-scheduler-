@@ -23,7 +23,8 @@ export function Landing() {
           <h1>Plan once. <em>Let your posts go out.</em></h1>
           <p>Build a week of content in one sitting. Add your photos, videos, and captions, then let After Dark handle publishing when each post is due. Facebook Pages are first, with more channels planned.</p>
           <div className="actions"><JoinButton>Create account &amp; join</JoinButton><InstallButton/></div>
-          <p className="landing-signin-note">Join free with your ChatGPT account. Customer publishing is coming soon.</p>
+          <p className="landing-signin-note">Create your free account. Customer publishing is coming soon.</p>
+          <div className="landing-platform-icons" aria-label="Social platforms">{['facebook','instagram','youtube','whatsapp','tiktok','x','meta-ads','google-ads'].map(id=><img key={id} src={'/brand/'+id+'.svg'} alt={id}/>)}</div>
         </div>
         <PlannerDemo/>
       </section>

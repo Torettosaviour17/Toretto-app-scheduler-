@@ -1,0 +1,2 @@
+import {Shell} from './Shell.jsx';
+export function SocialReturn(){const provider=new URLSearchParams(location.search).get('provider');const name=provider==='youtube'?'YouTube':provider==='meta'?'Facebook and Instagram':'Your social account';return <Shell><section className="account-entry workspace-card"><span className="status">Return from authorization</span><h1>{name}</h1><p>Open your After Dark workspace to check the verified connection status.</p><a className="button primary" href="/app#connections">Return to After Dark</a></section></Shell>;}

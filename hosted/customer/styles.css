@@ -29,7 +29,6 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 .offline-banner {position:sticky;top:0;z-index:20;background:#263b35;color:#f0fff4;border:1px solid #78b59b;border-radius:10px;padding:10px 14px;text-align:center;font-size:.88rem;margin:8px 0;}
-.site::before {content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:url('/icon-512.png') center/ min(60vw,480px) no-repeat;opacity:.055;}
 .workspace-nav button.workspace-nav-link {background:transparent;border:0;}
 .workspace-nav button[aria-current="page"] {color:var(--accent);background:var(--quiet);}
 a { color: inherit; text-decoration: none; }
@@ -167,6 +166,8 @@ dialog .button, .workspace-card .button { margin-top: 18px; }
 .auth-provider-list,.auth-email-form{display:grid;gap:12px;margin:18px 0}
 .auth-provider-list .button{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;min-height:48px}
 .auth-provider-list small{font-size:.72rem;color:var(--muted);font-weight:500}
+.auth-provider-list img{width:23px;height:23px;object-fit:contain;flex:none}.auth-provider-list span{flex:1}
+.landing-platform-icons{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin:18px 0}.landing-platform-icons img{width:30px;height:30px;object-fit:contain}
 .auth-email-form label{display:grid;gap:6px;font-weight:600}
 .auth-email-form input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--quiet);color:inherit;font:inherit}
 .auth-email-form .button:disabled{opacity:.55;cursor:not-allowed}

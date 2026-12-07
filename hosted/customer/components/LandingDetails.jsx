@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import launchPrices from '../launch-prices.json';
 
 const workflow = [
-  {title:'Open your workspace', body:'Sign in with ChatGPT and save your name to join the free waitlist.'},
+  {title:'Open your workspace', body:'Create an account and sign in to your workspace.'},
   {title:'Connect a Facebook Page', body:'When scheduling opens, choose a Page you manage and authorize it through Facebook.'},
   {title:'Schedule and get back to work', body:'Add your captions, photos, or videos and choose when they go out. Check delivery in Posts when you return.'},
 ];
