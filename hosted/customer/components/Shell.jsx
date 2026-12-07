@@ -59,8 +59,11 @@ export function InstallButton() {
 }
 
 export function Shell({navigation, children, footer, hasWorkspaceNav}) {
+  const [online,setOnline]=useState(()=>navigator.onLine);
+  useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[]);
   return <div className={hasWorkspaceNav ? 'site site-workspace' : 'site'}>
     <header className="topbar"><Brand/>{navigation}</header>
+    {!online&&<div className="offline-banner" role="status">You're offline. Your app is still here; reconnect to sync your data.</div>}
     <main>{children}</main>
     {footer ?? <footer><Brand/><nav aria-label="Footer"><a href="/privacy">Privacy</a></nav></footer>}
   </div>;
