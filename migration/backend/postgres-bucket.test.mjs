@@ -57,3 +57,29 @@ test('bucket limits pagination size to prevent unbounded queue reads',async()=>{
  await bucket.list({prefix:'planner/',limit:999999});
  assert.equal(limit,1001);
 });
+
+test('bucket serves binary media with metadata and byte ranges',async()=>{
+ let payload;
+ const db={async query(sql,args){
+   if(sql.startsWith('select after_dark.compare_and_put')){
+     payload=args[1];
+     return {rows:[{revision:1}]};
+   }
+   if(sql.startsWith('select revision'))return {rows:[{
+     revision:1,header:payload.split('\n')[0],bytes:Buffer.byteLength(payload)
+   }]};
+   if(sql.startsWith('select payload'))return {rows:[{payload,revision:1}]};
+   throw Error('Unexpected SQL');
+ }};
+ const bucket=postgresBucket(db);
+ const bytes=Uint8Array.from([0,255,216,0,128,217,255]);
+ await bucket.put('media/example.mp4',bytes,{httpMetadata:{contentType:'video/mp4'}});
+ assert.deepEqual(await bucket.head('media/example.mp4'),{
+   etag:'1',size:bytes.length,httpMetadata:{contentType:'video/mp4'}
+ });
+ const full=await bucket.get('media/example.mp4');
+ assert.deepEqual(new Uint8Array(await full.arrayBuffer()),bytes);
+ assert.equal(full.httpMetadata.contentType,'video/mp4');
+ const range=await bucket.get('media/example.mp4',{range:{offset:2,length:3}});
+ assert.deepEqual(new Uint8Array(await range.arrayBuffer()),bytes.slice(2,5));
+});
