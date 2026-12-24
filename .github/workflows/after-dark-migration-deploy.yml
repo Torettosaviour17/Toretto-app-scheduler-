@@ -50,6 +50,96 @@ jobs:
           test "${{ github.ref_name }}" = "migration/vercel-render"
           echo "Migration CI is isolated from production main"
 
+  check-render-readiness:
+    needs: build-and-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Wait for this revision and verify database readiness
+        env:
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            health="$(curl --silent --show-error --max-time 10 https://after-dark-api-staging-oixd.onrender.com/health || true)"
+            revision="$(printf '%s' "$health" | jq -r '.revision // empty' 2>/dev/null || true)"
+            if [ "$revision" = "$EXPECTED_REVISION" ]; then
+              response="$(curl --silent --show-error --max-time 10 --write-out '\n%{http_code}' https://after-dark-api-staging-oixd.onrender.com/ready || true)"
+              status="${response##*    needs: build-and-check
+    runs-on: ubuntu-latest
+    if: ${{ vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != '' && vars.VERCEL_CLI_VERSION != '' }}
+    environment: after-dark-staging
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_CLI_VERSION: ${{ vars.VERCEL_CLI_VERSION }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Check deployment credentials
+        run: |
+          test -n "$VERCEL_TOKEN" || { echo "VERCEL_TOKEN not configured"; exit 1; }
+      - name: Install reviewed Vercel CLI
+        run: npm install -g "vercel@${VERCEL_CLI_VERSION}"
+      - name: Pull staging configuration
+        working-directory: migration/frontend
+        run: vercel pull --yes --environment=preview --git-branch=migration/vercel-render
+      - name: Build staging frontend
+        working-directory: migration/frontend
+        run: vercel build
+      - name: Deploy Vercel staging
+        working-directory: migration/frontend
+        run: vercel deploy --prebuilt
+\n'}"
+              body="${response%    needs: build-and-check
+    runs-on: ubuntu-latest
+    if: ${{ vars.VERCEL_ORG_ID != '' && vars.VERCEL_PROJECT_ID != '' && vars.VERCEL_CLI_VERSION != '' }}
+    environment: after-dark-staging
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_CLI_VERSION: ${{ vars.VERCEL_CLI_VERSION }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Check deployment credentials
+        run: |
+          test -n "$VERCEL_TOKEN" || { echo "VERCEL_TOKEN not configured"; exit 1; }
+      - name: Install reviewed Vercel CLI
+        run: npm install -g "vercel@${VERCEL_CLI_VERSION}"
+      - name: Pull staging configuration
+        working-directory: migration/frontend
+        run: vercel pull --yes --environment=preview --git-branch=migration/vercel-render
+      - name: Build staging frontend
+        working-directory: migration/frontend
+        run: vercel build
+      - name: Deploy Vercel staging
+        working-directory: migration/frontend
+        run: vercel deploy --prebuilt
+\n'*}"
+              printf '%s\n' "$body" | jq . || true
+              if [ "$status" = "200" ]; then
+                printf '%s\n' "$body" | jq -e '.status == "storage_ready" and .storageConnected == true' >/dev/null
+                exit 0
+              fi
+              echo "Render revision is deployed but database storage is not ready (HTTP $status)." >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Render did not deploy expected revision $EXPECTED_REVISION within 10 minutes." >&2
+          exit 1
+
   deploy-vercel:
     needs: build-and-check
     runs-on: ubuntu-latest
