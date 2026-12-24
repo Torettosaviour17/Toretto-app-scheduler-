@@ -18,6 +18,6 @@ JSON.parse(manifest);
 // executing it, then verify the worker entry point statically.
 const syntax = spawnSync(process.execPath, ["--check", workerPath], {encoding:"utf8"});
 assert.equal(syntax.status, 0, syntax.stderr || syntax.error?.message || "Worker bundle failed Node syntax validation.");
-assert.match(source, /export\\s+default\\s*\\{\\s*async\\s+fetch\\s*\\(/, "Worker bundle must export default.fetch");
+assert.match(source, /export\s+default\s*\{\s*async\s+fetch\s*\(/, "Worker bundle must export default.fetch");
 
 console.log("Artifact is valid ESM syntax and exports default.fetch");
