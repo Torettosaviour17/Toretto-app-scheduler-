@@ -65,7 +65,7 @@ function parseByteRange(value,size){
 }
 const json = (res,status,data,origin) => {
   const headers = {'x-after-dark-revision':deploymentRevision||'unknown','content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
-  if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, POST, OPTIONS';headers['access-control-allow-headers']='Content-Type, Authorization';}
+  if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, HEAD, POST, OPTIONS';headers['access-control-allow-headers']='Content-Type, Authorization, Range';}
   res.writeHead(status,headers);res.end(JSON.stringify(data));
 };
 const server = http.createServer(async (req,res)=>{
