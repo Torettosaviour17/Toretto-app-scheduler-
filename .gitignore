@@ -1,3 +1,17 @@
 .env
 data/
 *.sqlite*
+# Local credentials and deployment metadata
+.env.*
+!.env.example
+.vercel/
+
+# Build and package artifacts
+node_modules/
+dist/
+.next/
+coverage/
+
+# Local key material
+*.pem
+*.key
