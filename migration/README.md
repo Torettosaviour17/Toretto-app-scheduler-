@@ -43,13 +43,12 @@ The endpoint has not been run yet. First restore Render-to-Supabase connectivity
 
 ## Remaining blockers and missing capabilities
 
-1. **Database connectivity:** Render starts successfully, but the PostgreSQL readiness check has previously failed with `XX000`. Render environment variable values are not visible to the connector, so the current `DATABASE_URL` hostname has not been verified. Supabase documents recommend the shared Session Pooler in Session mode (port 5432) for persistent IPv4-only hosts such as Render. Copy the exact connection string from Supabase Dashboard → Connect → Session pooler and replace Render's `DATABASE_URL` there. Never paste the password into chat.
-2. **Readiness verification:** call `GET /ready` after the connection string is corrected. It must report `storage_ready` before any migration write is attempted.
-3. **Media transfer:** run the dry-run endpoint, then copy and verify all 182 old-host media references. Confirm the new media URLs work before retiring the old host.
-4. **Owner dashboard:** the current migration frontend is still the customer workspace; the full owner planner/admin dashboard has not been rebuilt.
-5. **Real publishing:** the queue is staging-only. No scheduled delivery runner is enabled. Do not connect a second worker to the original queue.
-6. **Platform coverage:** the staging API has Meta and YouTube OAuth-start/callback scaffolding, but no verified publishing pipeline. X, WhatsApp, Meta Ads, delivery receipts, retries, cancellations, audit/history, and customer membership/billing still need independent implementations and tests.
-7. **Original platform state:** the old app remains connected to Facebook and Instagram. Its YouTube connection needs reconnection, WhatsApp API verification is failing, and its Instagram delivery runner is stale. The old app must remain available until all replacement functions and data are verified.
+1. **Database connectivity:** verified. On commit `0dde6bc4e50cac22365c2ce95569f8c2dd41bbe8`, the live Render `GET /ready` check returned HTTP 200 with `storage_ready`, `storageConnected: true`, and the expected revision. The earlier `XX000` error was not reproduced; no `DATABASE_URL` change was needed. Do not change the connection string unless the readiness check fails again.
+2. **Media transfer:** not yet run. Use the admin workspace's dry-run control, review the result, then copy and verify all 182 old-host media references. Confirm the new media URLs work before retiring the old host.
+3. **Owner dashboard:** the current migration frontend is still the customer workspace; the full owner planner/admin dashboard has not been rebuilt.
+4. **Real publishing:** the queue is staging-only. No scheduled delivery runner is enabled. Do not connect a second worker to the original queue.
+5. **Platform coverage:** the staging API has Meta and YouTube OAuth-start/callback scaffolding, but no verified publishing pipeline. X, WhatsApp, Meta Ads, delivery receipts, retries, cancellations, audit/history, and customer membership/billing still need independent implementations and tests.
+6. **Original platform state:** the old app remains connected to Facebook and Instagram. Its YouTube connection needs reconnection, WhatsApp API verification is failing, and its Instagram delivery runner is stale. The old app must remain available until all replacement functions and data are verified.
 
 ## Security notes
 
