@@ -28,7 +28,7 @@ export function IndependentMediaMigration({account}){
   if(account?.role!=='admin')return null;
   async function run(apply){
     if(apply&&!window.confirm('Copy the archived media into the independent storage and update the imported post URLs? The original files will remain untouched.'))return;
-    setBusy(true);setError('');setResult(null);setProgress({scanned:0,planned:0,migrated:0,external:0,failed:0});
+    setBusy(true);setError('');setResult(null);setProgress({apply,scanned:0,planned:0,migrated:0,external:0,failed:0});
     const totals={scanned:0,planned:0,migrated:0,stored:0,alreadyStored:0,alreadyMigrated:0,external:0,failed:0};
     let cursor=null,pages=0;
     try{
@@ -37,7 +37,7 @@ export function IndependentMediaMigration({account}){
         for(const key of ['scanned','planned','migrated','stored','alreadyStored','alreadyMigrated','external'])totals[key]+=(batch[key]||0);
         totals.failed+=(batch.failed?.length||0);
         cursor=batch.nextCursor||null;
-        setProgress({...totals});
+        setProgress({...totals,apply});
         pages++;
         if(pages>30)throw Error('Migration stopped because the page limit was reached. Resume from the next batch.');
       }while(cursor);
