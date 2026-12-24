@@ -45,5 +45,5 @@ if(fs.existsSync(indexFile)){
   const dir=path.join(output,route);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.html'),html);
  }
 }
-fs.writeFileSync(path.join(output,'migration-status.json'),JSON.stringify({release:'migration-vercel-staging',frontend:'existing-customer-react',backend:'not-connected',productionUnchanged:true}));
+fs.writeFileSync(path.join(output,'migration-status.json'),JSON.stringify({release:'migration-vercel-staging',frontend:'existing-customer-react',backend:process.env.VITE_AFTER_DARK_API_URL?'origin-configured':'not-configured',database:'unverified',publishing:'disabled',productionUnchanged:true}));
 console.log('After Dark existing customer React frontend built for Vercel staging.');
