@@ -41,7 +41,7 @@ function mediaType(response,url) {
   const header=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
   const type=header&&header!=='application/octet-stream'?header:expected;
   if(!type||!EXT_BY_MIME[type]||expected&&expected!==type)throw Error('unsupported_media_type');
-  return {type,ext:expected||EXT_BY_MIME[type]};
+  return {type,ext:expected?ext:EXT_BY_MIME[type]};
 }
 
 /**
