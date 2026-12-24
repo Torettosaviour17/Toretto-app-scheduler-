@@ -49,7 +49,7 @@ const capabilities = () => Object.freeze({authentication:Boolean(supabaseUrl&&su
 const deploymentRevision=process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null;
 function parseByteRange(value,size){
   if(!value)return null;
-  const match=/^bytes=(\\d*)-(\\d*)$/.exec(value.trim());
+  const match=/^bytes=(\d*)-(\d*)$/.exec(value.trim());
   if(!match||(!match[1]&&!match[2]))return false;
   let start,end;
   if(!match[1]){
@@ -75,7 +75,7 @@ const server = http.createServer(async (req,res)=>{
   try {path = new URL(req.url,'http://localhost').pathname;} catch {return json(res,400,{error:'invalid_url',requestId:id},origin);}
   if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
   if(path.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){
-    const match=/^\\/media\\/([a-f0-9]{64}\\.(?:jpe?g|png|webp|gif|mp4|mov|m4v))$/i.exec(path);
+    const match=/^\/media\/([a-f0-9]{64}\.(?:jpe?g|png|webp|gif|mp4|mov|m4v))$/i.exec(path);
     if(!match)return json(res,404,{error:'media_not_found',requestId:id},origin);
     try{
       const bucket=await storageBucket(),key='media/'+match[1];
