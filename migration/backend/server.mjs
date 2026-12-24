@@ -110,7 +110,7 @@ const server = http.createServer(async (req,res)=>{
   }
   if(path.startsWith('/media/'))return json(res,405,{error:'method_not_allowed',requestId:id},origin);
   if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,revision:deploymentRevision,requestId:id},origin);
-  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,storage?200:503,{status:storage?'storage_ready':'migration_pending',storageConnected:storage,storageIssue:storage?null:lastStorageFailure,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
+  if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,storage?200:503,{status:storage?'storage_ready':'migration_pending',storageConnected:storage,storageIssue:storage?null:lastStorageFailure,revision:deploymentRevision,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
   if(req.method==='GET' && path==='/api/v1/capabilities') {const storage=await storageCheck();return json(res,200,{service:'after-dark-api-staging',capabilities:{...capabilities(),database:storage},readOnly:true,requestId:id},origin);}
   if(req.method==='GET'&&path==='/api/v1/me'){
     const identity=await authenticatedIdentity(req);
