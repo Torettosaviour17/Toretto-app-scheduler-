@@ -36,6 +36,7 @@ a:hover { color: var(--accent); }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .site { max-width: 1240px; padding: 0 clamp(18px, 5vw, 68px); margin: auto; }
+.site::before {content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:url('/watermark.png') center/ min(60vw,480px) no-repeat;opacity:.055;}
 .topbar, footer, nav, .brand, .actions, .calendar-head, .workspace-heading { display: flex; align-items: center; }
 .topbar, footer, .calendar-head, .workspace-heading { justify-content: space-between; gap: 16px; }
 .topbar { min-height: 76px; border-bottom: 1px solid var(--line); }

@@ -1,5 +1,20 @@
 // Sites authenticates incoming MCP requests. Never accept identity from tool arguments.
 const MCP_TOOLS = [
+  {
+    name:'after_dark_upload_image',
+    description:'Owner only. Upload a square JPEG (1080–8192 pixels, up to 4 MiB) before scheduling. Provide either a signed ChatGPT generated-file HTTPS URL or JPEG bytes as base64. Identical bytes reuse the same public media URL.',
+    inputSchema:{
+      type:'object',
+      properties:{
+        sourceUrl:{type:'string',maxLength:8192},
+        jpegBase64:{type:'string',maxLength:5592408},
+        requestKey:{type:'string',pattern:'^[a-zA-Z0-9_-]{1,100}$'}
+      },
+      required:['requestKey'],
+      additionalProperties:false
+    },
+    annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:true}
+  },
   {name:'after_dark_meta_campaign_drafts',description:'Read saved campaign drafts for an explicitly selected connected Meta ad account. No spending.',inputSchema:{type:'object',properties:{adAccountId:{type:'string',pattern:'^act_[0-9]{5,30}$'}},required:['adAccountId'],additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}},
   {name:'after_dark_save_meta_campaign',description:'Create or edit a saved Meta campaign draft in the explicitly selected authorized ad account. Does not activate ads, charge money or create ad sets. Supply the existing draft id for edits.',inputSchema:{type:'object',properties:{adAccountId:{type:'string',pattern:'^act_[0-9]{5,30}$'},id:{type:'string'},title:{type:'string'},objective:{type:'string',enum:['OUTCOME_AWARENESS','OUTCOME_TRAFFIC','OUTCOME_ENGAGEMENT','OUTCOME_LEADS','OUTCOME_APP_PROMOTION','OUTCOME_SALES']},budget:{type:'number'},budgetType:{type:'string',enum:['Daily','Lifetime']},caption:{type:'string'},media:{type:'string'},destination:{type:'string'},start:{type:'string'},end:{type:'string'},placements:{type:'array',items:{type:'string',enum:['facebook','instagram']}},pageId:{type:'string'},instagramId:{type:'string'},countries:{type:'array',items:{type:'string'}},ageMin:{type:'integer'},ageMax:{type:'integer'},gender:{type:'string'},mediaType:{type:'string'},thumbnail:{type:'string'},startTime:{type:'string'},endTime:{type:'string'},headline:{type:'string'},description:{type:'string'},specialCategory:{type:'string',enum:['NONE','HOUSING','EMPLOYMENT','FINANCIAL_PRODUCTS_SERVICES','ISSUES_ELECTIONS_POLITICS']}},required:['adAccountId','title','objective','budget'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false}},
   {name:'after_dark_meta_ads_assets',description:'List eligible Facebook pages and linked Instagram accounts for a selected Meta ad account.',inputSchema:{type:'object',properties:{adAccountId:{type:'string'}},required:['adAccountId'],additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}},
@@ -26,6 +41,75 @@ const MCP_TOOLS = [
 ];
 
 function mcpResult(data,isError=false){return {content:[{type:'text',text:JSON.stringify(data)}],isError};}
+const MAX_MCP_IMAGE_BYTES=4*1024*1024;
+async function generatedJpeg(source){
+  const url=new URL(source);
+  const supported=/^oaisdmntpr[a-z0-9]*\.blob\.core\.windows\.net$|^oaisdmntpr[a-z0-9-]*aws\.s3\.[a-z0-9-]+\.amazonaws\.com$|^oaisdsorpr[a-z0-9-]*\.blob\.core\.windows\.net$|^sdmntpr[a-z0-9-]*\.oaiusercontent\.com$/.test(url.hostname);
+  if(url.protocol!=='https:'||url.port||url.username||url.password||!supported)throw Error('Use a supported signed ChatGPT file URL');
+  const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)});
+  if(!response.ok||!response.body)throw Error('The generated file could not be downloaded');
+  const reader=response.body.getReader();
+  const chunks=[];
+  let size=0;
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.length;
+      if(size>MAX_MCP_IMAGE_BYTES)throw Error('JPEG exceeds 4 MiB');
+      chunks.push(value);
+    }
+  }finally{await reader.cancel().catch(()=>{});}
+  const bytes=new Uint8Array(size);
+  let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  return bytes;
+}
+function schedulerJpegSize(bytes){
+  if(bytes.length<16||bytes.length>MAX_MCP_IMAGE_BYTES||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)return null;
+  let dimensions;
+  for(let offset=2;offset+3<bytes.length;){
+    if(bytes[offset++]!==255)return null;
+    while(bytes[offset]===255)offset++;
+    const marker=bytes[offset++];
+    const length=bytes[offset]*256+bytes[offset+1];
+    if(!Number.isFinite(length)||length<2||offset+length>bytes.length-2)return null;
+    if([192,193,194].includes(marker)){
+      const components=bytes[offset+7];
+      if(dimensions||bytes[offset+2]!==8||![1,3].includes(components)||length!==8+3*components)return null;
+      dimensions={height:bytes[offset+3]*256+bytes[offset+4],width:bytes[offset+5]*256+bytes[offset+6]};
+    }
+    if(marker===218)return length>=8&&offset+length<bytes.length-2?dimensions:null;
+    if(marker===0||marker===216||marker===217||marker>=208&&marker<=215)return null;
+    offset+=length;
+  }
+  return null;
+}
+async function uploadMcpImage(args,env){
+  const {jpegBase64,sourceUrl,requestKey}=args;
+  if(typeof requestKey!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(requestKey)||(jpegBase64===undefined)===(sourceUrl===undefined))
+    return mcpResult({error:'Provide a stable requestKey and exactly one JPEG source'},true);
+  if(!env.BUCKET)return mcpResult({error:'Media storage unavailable'},true);
+  let bytes;
+  try{
+    if(sourceUrl!==undefined){
+      if(typeof sourceUrl!=='string'||sourceUrl.length>8192)throw Error();
+      bytes=await generatedJpeg(sourceUrl);
+    }else{
+      if(typeof jpegBase64!=='string'||!jpegBase64.length||jpegBase64.length>5592408)throw Error();
+      bytes=Uint8Array.from(atob(jpegBase64),character=>character.charCodeAt(0));
+    }
+  }catch{return mcpResult({error:'Could not read the JPEG. Check file access, URL or base64 and the 4 MiB limit.'},true);}
+  const dimensions=schedulerJpegSize(bytes);
+  if(!dimensions||dimensions.width!==dimensions.height||dimensions.width<1080||dimensions.width>8192)
+    return mcpResult({error:'A square JPEG between 1080 and 8192 pixels is required'},true);
+  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),byte=>byte.toString(16).padStart(2,'0')).join('');
+  const objectKey='media/'+sha256+'.jpg';
+  try{
+    await env.BUCKET.put(objectKey,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'image/jpeg'}});
+  }catch{return mcpResult({error:'Could not store the image. Retry with the same file and requestKey.'},true);}
+  return mcpResult({url:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/'+objectKey,mediaKind:'image',...dimensions,sha256,requestKey});
+}
 function validMcpDay(day){return typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day+'T00:00:00Z')) && new Date(day+'T00:00:00Z').toISOString().slice(0,10)===day;}
 async function mcpCall(name,args,request,env){
   const tool=MCP_TOOLS.find(t=>t.name===name);
@@ -33,9 +117,10 @@ async function mcpCall(name,args,request,env){
   if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>!Object.hasOwn(tool.inputSchema.properties,k)))return mcpResult({error:'Invalid tool arguments'},true);
   if(name==='after_dark_info')return mcpResult({name:'After Dark',version:AFTER_DARK_VERSION,url:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site',supportUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/support',waitlistUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/create-account',waitlistFree:true,customerPublishing:'not_open',billingAvailable:false,ownerPublishing:{facebook:['text','photo','video'],instagram:['photo','video'],youtube:['video']},timezone:'Africa/Lagos',otherFeatures:{whatsapp:'business messaging setup; Status is manual',metaAds:'campaign drafts and paused preparation; authorization required'},plannedChannels:['TikTok','X','Google Ads'],note:'Owner scheduling uses the same queue as the website. Installing the plugin does not grant additional platform access or enable customer publishing.'});
   if(name==='after_dark_support')return mcpResult({name:'After Dark',version:AFTER_DARK_VERSION,releasePolicy:AFTER_DARK_RELEASE_POLICY,supportUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/support',privacyUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/privacy',dataDeletionUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/data-deletion',waitlistUrl:'https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/create-account',help:'Join the free waitlist for customer access. For a connection issue, sign in to After Dark and open Profile → Connections. For support, use the help page. Never send passwords, access tokens or verification codes. Do not claim a queued post was published.'});
-  const access=await chatGPTAccess(request,env,CHATGPT_TOOL_SCOPES[name]);
+  const access=await chatGPTAccess(request,env,name==='after_dark_upload_image'?'schedule':CHATGPT_TOOL_SCOPES[name]);
   if(!access.allowed)return mcpResult({error:access.error,code:access.code,...(access.informationUrl?{informationUrl:access.informationUrl}:{}),...(access.authorizationUrl?{authorizationUrl:access.authorizationUrl}:{})},true);
-  if((name.startsWith('after_dark_whatsapp_')||name==='after_dark_publish_due_instagram')&&!access.owner)return mcpResult({error:'Owner access required.'},true);
+  if((name.startsWith('after_dark_whatsapp_')||name==='after_dark_publish_due_instagram'||name==='after_dark_upload_image')&&!access.owner)return mcpResult({error:'Owner access required.'},true);
+  if(name==='after_dark_upload_image')return uploadMcpImage(args,env);
   if(name==='after_dark_delete_draft')return deleteMcpDraft(args,env,access);
   if(name==='after_dark_save_draft')return saveMcpDraft(args,env,access);
   if(name==='after_dark_list_drafts')return listMcpDrafts(args,env,access);
@@ -111,7 +196,24 @@ async function mcpCall(name,args,request,env){
 async function mcpRoute(request,env){
   if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
   let message;
-  try{if(Number(request.headers.get('content-length'))>100000)throw Error();const raw=await request.text();if(raw.length>100000)throw Error();message=JSON.parse(raw);}catch{return json({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON request'}},400);}
+  const owner=request.headers.get('oai-authenticated-user-email')?.toLowerCase()==='torettosavads1@gmail.com';
+  const limit=owner?5_600_000:100_000;
+  try{
+    if(Number(request.headers.get('content-length'))>limit||!request.body)throw Error();
+    const reader=request.body.getReader();
+    const decoder=new TextDecoder();
+    let raw='',size=0;
+    try{
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        size+=value.length;
+        if(size>limit)throw Error();
+        raw+=decoder.decode(value,{stream:true});
+      }
+    }finally{await reader.cancel().catch(()=>{});}
+    message=JSON.parse(raw+decoder.decode());
+  }catch{return json({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON request'}},400);}
   if(!message||message.jsonrpc!=='2.0'||typeof message.method!=='string'||Array.isArray(message))return json({jsonrpc:'2.0',id:message?.id??null,error:{code:-32600,message:'Invalid request'}},400);
   const id=message.id??null;
   if(message.method.startsWith('notifications/'))return new Response(null,{status:202});
