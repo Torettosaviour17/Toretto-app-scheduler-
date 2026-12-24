@@ -45,7 +45,7 @@ async function identityRole(id){
   return rows[0]?.role==='admin'?'admin':rows[0]?.role==='supervisor'?'supervisor':'user';
  }catch{return 'user'}
 }
-const capabilities = () => Object.freeze({authentication:Boolean(supabaseUrl&&supabaseKey),database:false,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
+const capabilities = () => Object.freeze({authentication:Boolean(supabaseUrl&&supabaseKey),database:false,mediaMigration:true,mediaServing:true,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
 const deploymentRevision=process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null;
 function parseByteRange(value,size){
   if(!value)return null;
