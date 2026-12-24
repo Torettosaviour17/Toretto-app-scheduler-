@@ -25,10 +25,10 @@ The imported archive is not yet fully independent because those 182 media files 
 - Supabase-backed authentication verification and role lookup.
 - Staging API routes for health/readiness, account identity, migration inventory, Meta/YouTube OAuth authorization, and a durable per-user staging queue.
 - PostgreSQL bucket adapter with conditional writes, binary payload support, and byte-range reads.
-- Vercel Preview API origin configuration and Render CORS allow-list for the migration frontend.
+- Vercel Preview API origin and preview-auth redirect configuration, plus the Render CORS allow-list for the migration frontend.
 - Accurate build status: API origin configured, database still unverified, publishing disabled.
 - Additional `.gitignore` protections for local environment files, build output, and local key material.
-- A paginated, admin-only media migration endpoint and public media-serving route have been added; they still require a successful database connection and end-to-end test.
+- A paginated, admin-only media migration endpoint, public media-serving route, and admin workspace controls (dry run then apply) have been added. Live database readiness is now verified; the media transfer itself still needs its dry run and end-to-end verification.
 
 ## Media migration
 
@@ -39,7 +39,7 @@ The backend now exposes:
 
 Only URLs on the exact old media host and under `/media/` are fetched. The migration validates media types and file sizes, stores content-addressed binary objects, and conditionally rewrites the imported post record. It never deletes or modifies the source files. Pexels and Unsplash URLs are not fetched or rewritten.
 
-The endpoint has not been run yet. First restore Render-to-Supabase connectivity, then dry-run and review failures before applying batches.
+The endpoint has not been run yet. Render-to-Supabase connectivity is verified. Sign in on the isolated migration preview, run the dry run, confirm it reports the expected old-host files with zero failures, then apply the batches. The original files remain untouched.
 
 ## Remaining blockers and missing capabilities
 
