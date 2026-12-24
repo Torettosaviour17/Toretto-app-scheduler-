@@ -5,7 +5,7 @@ import {ProfileForm} from './ProfileForm.jsx';
 import {Roadmap} from './Roadmap.jsx';
 import {InstallButton, Shell} from './Shell.jsx';
 import {platforms, PlatformSelector, PlatformWorkspace} from './Platforms.jsx';
-import {independentRequest,IndependentConnections,IndependentPosts,session} from './IndependentData.jsx';
+import {independentRequest,IndependentConnections,IndependentPosts,IndependentMediaMigration,session} from './IndependentData.jsx';
 
 const tabs = [
   {id:'home', label:'Home', icon:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z'},
@@ -201,7 +201,7 @@ export function Workspace({independent=false}) {
       {account.membershipExpiringSoon&&<section className="workspace-card" role="status"><h2>Membership expiring soon</h2><p>Your {planNames[account.plan]} plan expires in {account.membershipDaysRemaining} day{account.membershipDaysRemaining===1?'':'s'}. Your account will return to Free unless renewed or another active membership applies.</p><a className="button quiet" href="#upgrade">View plans</a></section>}
       {platformView && <>{!independent&&<DailyUsage account={account}/>}<PlatformWorkspace platform={selectedPlatform} independent={independent} independentContent={independent&&['youtube','instagram'].includes(selectedPlatform)?<><IndependentConnections account={account} platform={selectedPlatform}/><IndependentPosts posts={records.filter(p=>p.channel===selectedPlatform)} refresh={refreshRecords} initialChannel={selectedPlatform}/></>:null}/><a className="button quiet" href="#profile">Account settings</a></>}
       {(tab === 'home' || tab === 'profile') && (independent?<section className="workspace-card daily-usage"><h2>Daily usage</h2><p className="muted">Live usage and membership data are not yet connected to this backend.</p></section>:<DailyUsage account={account}/>)}
-      {independent&&tab==='home'&&<><IndependentConnections account={account} platform="facebook"/><Calendar records={records}/><p className="muted">Live publishing is still handled by the original scheduler. <a href="https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/" target="_blank" rel="noopener noreferrer">Open original publisher</a>.</p></>}
+      {independent&&tab==='home'&&<><IndependentConnections account={account} platform="facebook"/>{account.role==='admin'&&<IndependentMediaMigration account={account}/>}<Calendar records={records}/><p className="muted">Live publishing is still handled by the original scheduler. <a href="https://toretto-post-desk.cloudlesspoppy8.chatgpt.site/" target="_blank" rel="noopener noreferrer">Open original publisher</a>.</p></>}
       {tab === 'calendar' && <Calendar records={independent?records:undefined}/>}
       {tab === 'posts' && (independent?<IndependentPosts posts={records} refresh={refreshRecords}/>:<section className="workspace-card"><p>Scheduling opens at launch.</p></section>)}
       {independent&&dataError&&<p role="status" className="muted">{dataError}</p>}
