@@ -204,7 +204,7 @@ async function handle(request,env){
     const cursor=url.searchParams.get('cursor')||'';
     if(cursor.length>1024)return json({error:'Invalid cursor'},400);
     const page=await env.BUCKET.list({limit:100,cursor:cursor||undefined});
-    const blocked=/(token|secret|credential|session|oauth|auth|password|private|fb\\/|instagram\\/|youtube\\/|x\\/)/i;
+    const blocked=/(token|secret|credential|session|oauth|auth|password|private|fb\/|instagram\/|youtube\/|x\/)/i;
     const objects=[];
     for(const entry of page.objects||[]){
       if(blocked.test(entry.key)||entry.key.startsWith('media/'))continue;
