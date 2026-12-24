@@ -13,9 +13,8 @@ const [source, manifest] = await Promise.all([
 ]);
 JSON.parse(manifest);
 
-// A data URL forces ESM parsing even though the generated output has no package.json.
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const workerModule = await import(moduleUrl);
+// Import from the generated file path. The bundle embeds large media assets, so a data URL can exceed URL-size limits.
+const workerModule = await import(pathToFileURL(workerPath).href);
 assert.equal(
   typeof workerModule.default?.fetch,
   "function",
