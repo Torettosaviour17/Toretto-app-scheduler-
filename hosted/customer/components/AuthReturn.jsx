@@ -6,7 +6,7 @@ const endpoint=import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/,'');
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const api=import.meta.env.VITE_AFTER_DARK_API_URL?.replace(/\/$/,'');
 const oauthKey='after-dark-oauth';
-export const productionOrigin='https://afterdark-virid-seven.vercel.app';
+export const productionOrigin=(import.meta.env.VITE_AFTER_DARK_FRONTEND_ORIGIN||'https://afterdark-virid-seven.vercel.app').replace(/\/$/,'');
 let client;
 function authClient(){if(!endpoint||!key)throw Error('Authentication is not configured.');return client??=createClient(endpoint,key,{auth:{flowType:'pkce',detectSessionInUrl:false,autoRefreshToken:false,persistSession:true,storage:sessionStorage,storageKey:oauthKey}});}
 export async function startSocialLogin(provider){if(!['google','facebook'].includes(provider))throw Error('Provider is not supported');if(location.origin!==productionOrigin){location.replace(productionOrigin+'/signin');return;}const {error}=await authClient().auth.signInWithOAuth({provider,options:{redirectTo:productionOrigin+'/auth/callback'}});if(error)throw error;}
