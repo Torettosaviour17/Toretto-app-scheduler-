@@ -2,6 +2,7 @@ import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {postgresBucket} from './postgres-bucket.mjs';
 import {socialConnections} from './social-connect.mjs';
+import {migrateImportedMedia} from './media-migration.mjs';
 
 let database;
 let lastStorageFailure = 'not_checked';
@@ -46,6 +47,22 @@ async function identityRole(id){
 }
 const capabilities = () => Object.freeze({authentication:Boolean(supabaseUrl&&supabaseKey),database:false,facebook:false,instagram:false,x:false,youtube:false,scheduler:false});
 const deploymentRevision=process.env.RENDER_GIT_COMMIT||process.env.AFTER_DARK_STAGING_REVISION||null;
+function parseByteRange(value,size){
+  if(!value)return null;
+  const match=/^bytes=(\\d*)-(\\d*)$/.exec(value.trim());
+  if(!match||(!match[1]&&!match[2]))return false;
+  let start,end;
+  if(!match[1]){
+    const suffix=Number(match[2]);
+    if(!Number.isSafeInteger(suffix)||suffix<=0)return false;
+    start=Math.max(0,size-suffix);end=size-1;
+  }else{
+    start=Number(match[1]);end=match[2]?Number(match[2]):size-1;
+  }
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||start>=size)return false;
+  end=Math.min(end,size-1);
+  return {offset:start,length:end-start+1,start,end};
+}
 const json = (res,status,data,origin) => {
   const headers = {'x-after-dark-revision':deploymentRevision||'unknown','content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','vary':'Origin'};
   if(origin && allowedOrigins.includes(origin)) {headers['access-control-allow-origin']=origin;headers['access-control-allow-methods']='GET, POST, OPTIONS';headers['access-control-allow-headers']='Content-Type, Authorization';}
@@ -57,6 +74,41 @@ const server = http.createServer(async (req,res)=>{
   let path;
   try {path = new URL(req.url,'http://localhost').pathname;} catch {return json(res,400,{error:'invalid_url',requestId:id},origin);}
   if(req.method==='OPTIONS') return json(res,allowedOrigins.includes(origin)?204:403,{},origin);
+  if(path.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){
+    const match=/^\\/media\\/([a-f0-9]{64}\\.(?:jpe?g|png|webp|gif|mp4|mov|m4v))$/i.exec(path);
+    if(!match)return json(res,404,{error:'media_not_found',requestId:id},origin);
+    try{
+      const bucket=await storageBucket(),key='media/'+match[1];
+      const metadata=await bucket.head(key);
+      if(!metadata)return json(res,404,{error:'media_not_found',requestId:id},origin);
+      const size=Number(metadata.size)||0;
+      const range=req.method==='GET'?parseByteRange(req.headers.range,size):null;
+      if(range===false){
+        const headers={'Content-Range':`bytes */${size}`,'Accept-Ranges':'bytes','Cache-Control':'public,max-age=31536000,immutable'};
+        res.writeHead(416,headers);return res.end();
+      }
+      const file=req.method==='HEAD'?null:await bucket.get(key,range?{range:{offset:range.offset,length:range.length}}:undefined);
+      if(req.method==='GET'&&!file)return json(res,404,{error:'media_not_found',requestId:id},origin);
+      const length=range?range.length:size;
+      const headers={
+        'Content-Type':metadata.httpMetadata?.contentType||'application/octet-stream',
+        'Content-Length':String(length),
+        'Accept-Ranges':'bytes',
+        'Cache-Control':'public,max-age=31536000,immutable',
+        'X-Content-Type-Options':'nosniff',
+        'ETag':`"${metadata.etag}"`,
+        'Vary':'Origin'
+      };
+      if(range)headers['Content-Range']=`bytes ${range.start}-${range.end}/${size}`;
+      if(origin&&allowedOrigins.includes(origin))headers['Access-Control-Allow-Origin']=origin;
+      res.writeHead(range?206:200,headers);
+      return res.end(req.method==='HEAD'?undefined:Buffer.from(await file.arrayBuffer()));
+    }catch(error){
+      console.error('Media read failed:',error.code||error.message||error);
+      return json(res,503,{error:'media_storage_unavailable',requestId:id},origin);
+    }
+  }
+  if(path.startsWith('/media/'))return json(res,405,{error:'method_not_allowed',requestId:id},origin);
   if(req.method==='GET' && (path==='/health'||path==='/api/v1/health')) return json(res,200,{status:'ok',service:'after-dark-api-staging',started,revision:deploymentRevision,requestId:id},origin);
   if(req.method==='GET' && (path==='/ready'||path==='/api/v1/ready')) {const storage=await storageCheck();return json(res,storage?200:503,{status:storage?'storage_ready':'migration_pending',storageConnected:storage,storageIssue:storage?null:lastStorageFailure,capabilities:{...capabilities(),database:storage},requestId:id},origin);}
   if(req.method==='GET' && path==='/api/v1/capabilities') {const storage=await storageCheck();return json(res,200,{service:'after-dark-api-staging',capabilities:{...capabilities(),database:storage},readOnly:true,requestId:id},origin);}
@@ -76,6 +128,27 @@ const server = http.createServer(async (req,res)=>{
       const archive=Object.fromEntries(['facebook','instagram','youtube'].map(channel=>[channel,rows.find(row=>row.channel===channel)?.count||0]));
       return json(res,200,{archive,total:Object.values(archive).reduce((a,b)=>a+b,0),publishingEnabled:false,cutoverEnabled:false,requestId:id},origin);
     }catch{return json(res,503,{error:'inventory_unavailable',requestId:id},origin);}
+  }
+  if(req.method==='POST'&&path==='/api/v1/admin/migrate-media'){
+    const identity=await authenticatedIdentity(req);
+    if(!identity)return json(res,401,{error:'authentication_required',requestId:id},origin);
+    if(await identityRole(identity.id)!=='admin')return json(res,403,{error:'admin_required',requestId:id},origin);
+    const chunks=[];let bytes=0;
+    try{
+      for await(const chunk of req){bytes+=chunk.length;if(bytes>16384)return json(res,413,{error:'request_too_large',requestId:id},origin);chunks.push(chunk);}
+      const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if(input.cursor!==undefined&&(typeof input.cursor!=='string'||input.cursor.length>1024))return json(res,400,{error:'invalid_cursor',requestId:id},origin);
+      const result=await migrateImportedMedia(await storageBucket(),{
+        apply:input.apply===true,
+        cursor:input.cursor,
+        limit:input.limit,
+        publicOrigin:process.env.PUBLIC_API_ORIGIN||'https://after-dark-api-staging-oixd.onrender.com'
+      });
+      return json(res,200,{...result,publishingEnabled:false,requestId:id},origin);
+    }catch(error){
+      console.error('Media migration batch failed:',error.message||error);
+      return json(res,503,{error:'media_migration_unavailable',requestId:id},origin);
+    }
   }
   // Fresh provider authorization; no existing production credentials are accessed.
   const callbackMatch=/^\/api\/v1\/social\/callback\/(meta|youtube)$/.exec(path);
