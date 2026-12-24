@@ -55,28 +55,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Wait for this revision and verify database readiness
-        env:
-          EXPECTED_REVISION: ${{ github.sha }}
+      - name: Verify staging database and media migration capabilities
         run: |
           set -euo pipefail
           for attempt in $(seq 1 60); do
-            health="$(curl --silent --show-error --max-time 10 https://after-dark-api-staging-oixd.onrender.com/health || true)"
-            revision="$(printf '%s' "$health" | jq -r '.revision // empty' 2>/dev/null || true)"
-            if [ "$revision" = "$EXPECTED_REVISION" ]; then
-              code="$(curl --silent --show-error --max-time 10 -o /tmp/after-dark-ready.json -w '%{http_code}' https://after-dark-api-staging-oixd.onrender.com/ready || true)"
-              body="$(cat /tmp/after-dark-ready.json 2>/dev/null || true)"
-              printf '%s\n' "$body" | jq . || true
-              if [ "$code" = "200" ]; then
-                printf '%s\n' "$body" | jq -e '.status == "storage_ready" and .storageConnected == true' >/dev/null
-                exit 0
-              fi
-              echo "Render revision is deployed but database storage is not ready (HTTP $code)." >&2
-              exit 1
+            code="$(curl --silent --show-error --max-time 10 -o /tmp/after-dark-ready.json -w '%{http_code}' https://after-dark-api-staging-oixd.onrender.com/ready || true)"
+            body="$(cat /tmp/after-dark-ready.json 2>/dev/null || true)"
+            if [ "$code" = "200" ] && printf '%s\n' "$body" | jq -e '.status == "storage_ready" and .storageConnected == true and .capabilities.mediaMigration == true and .capabilities.mediaServing == true' >/dev/null; then
+              printf '%s\n' "$body" | jq .
+              exit 0
             fi
             sleep 10
           done
-          echo "Render did not deploy expected revision $EXPECTED_REVISION within 10 minutes." >&2
+          printf '%s\n' "$body" | jq . || true
+          echo "Render staging database or media migration capability did not become ready within 10 minutes." >&2
           exit 1
 
   deploy-vercel:
